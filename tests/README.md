@@ -1,0 +1,51 @@
+# Verifiering av Avhandlingsflykt
+
+## Kör testerna
+
+Testerna kräver Node.js och Playwright med Chromium. Dessa är utvecklingsverktyg; spelet har inga paketberoenden.
+
+```sh
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+python3 -m http.server 8765
+# I en annan terminal:
+node tests/browser.cjs
+```
+
+`GAME_URL` kan ange en annan serveradress (inklusive undermapp). `CHROMIUM_PATH` kan ange en redan installerad Chromium-binär. Skärmbilder skrivs till testmappen.
+
+## Automatiskt kontrollerat
+
+Genomfört med Chromium på macOS, 2026-09-09:
+
+- Ingen mikrofonförfrågan innan ett aktivt knapptryck.
+- Nekad behörighet ger svensk återkoppling och tangentbord/touch.
+- Tre kalibreringssteg med kontrollerade ljudnivåer i verkliga Web Audio-noder.
+- Två simulerade mikrofoner; byte använder rätt enhet och stoppar den gamla strömmen utan omladdning.
+- `devicechange` uppdaterar listan när en enhet tillkommer och aktiverar reservstyrning när den aktiva försvinner.
+- Livemätaren reagerar på ljudnivå.
+- Mikrofonens käll-, filter- och analysnoder har ingen anslutning till högtalarutgången.
+- Musik och effekter kan tystas oberoende via separata gain-noder; kalibrering tystar dem omedelbart.
+- Tangentbord, paus, återupptagning, fall utanför spelområdet och omstart.
+- Touch ned/upp ger lyft respektive fall; inställningspanelen går att rulla på mobil.
+- Inställningar för styrning, känslighet och ljud överlever omladdning.
+- Produktionens fysik ger stabil svävning vid normalnivå, fall i tystnad och lyft vid hög nivå.
+- Produktionens cirkel/rektangel-kollisioner, bonusinsamling, osårbarhet och 100 → 93 %-skämt.
+- En tre minuter lång simulering med återkopplad styrning överlever svårare och rörliga luckor. Detta kontrollerar att banan är möjlig att passera, inte att mänsklig röststyrning är likvärdig med en automatisk styrenhet.
+- 24 hinderdefinitioner nås under progressionstestet.
+- Desktop 1440 × 1100 och mobil 390 × 844 utan horisontellt överflöde.
+- Lokala relativa tillgångar fungerar under `/doctoral-flap/`.
+- Inga observerade JavaScript-fel under browserkontrollerna.
+- Försenade behörighetssvar stoppas rent efter avbruten mikrofonstart eller stängda inställningar.
+
+Skärmbilder av start, spel och inställningar har granskats visuellt. Ett överlapp mellan hinderetikett och kommentar korrigerades efter granskningen.
+
+## Återstående manuella hårdvaru-/webbläsarkontroller
+
+Automationen använder syntetiska ingångar för reproducerbara mikrofonfall. Ingen åtkomst till användarens verkliga mikrofon begärdes under testerna.
+
+- Prova din riktiga röst med den inbyggda mikrofonen och justera känsligheten.
+- Byt mellan fysisk USB-/Bluetooth-mikrofon och inbyggd mikrofon; koppla ur den aktiva enheten under paus och spel.
+- Lyssna på balans och karaktär hos musik/effekter med hörlurar och med laptopens högtalare. Akustiskt läckage beror på maskinvara och webbläsarens ekosläckning.
+- Verifiera behörighetsdialoger och ljudstart i aktuella Safari, Firefox och Edge samt på fysisk iPhone/Android. Implementationens API:er är valda för moderna webbläsare, men dessa motorer/enheter kördes inte här.
+- Öppna den faktiska HTTPS-adressen efter kopiering till din GitHub Pages-sajt. Projektets GitHub Pages-adress är https://tdufva.github.io/avnhandlingsflykt/.

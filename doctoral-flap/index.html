@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f4f1e8" />
+    <meta
+      name="description"
+      content="Håll en doktorand flygande genom akademin – med din röst. Ett litet spel om den stora avhandlingen."
+    />
+    <title>Avhandlingsflykt — ett spel om akademisk överlevnad</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./main.js"></script>
+  </head>
+  <body>
+    <header class="masthead">
+      <a class="wordmark" href="./"
+        ><span class="brand-mark">a↗</span> avhandlingsflykt<span
+          class="edition"
+          >ETT AKADEMISKT ÖVERLEVNADSSPEL</span
+        ></a
+      ><button id="header-settings" class="text-button">
+        Inställningar <span aria-hidden="true">↗</span>
+      </button>
+    </header>
+    <main>
+      <section id="intro" class="intro">
+        <div class="eyebrow">
+          <span class="live-dot"></span> RAPPORT FRÅN FORSKARUTBILDNINGEN · NR
+          001
+        </div>
+        <h1>Hur känns det att skriva<br />en <em>doktorsavhandling?</em></h1>
+        <p>Försök hålla dig flygande genom akademin.</p>
+      </section>
+      <section id="game-shell" class="game-shell" aria-label="Avhandlingsflykt">
+        <div class="game-toolbar">
+          <div class="course">
+            <span class="live-dot"></span
+            ><span id="chapter">INSTITUTIONEN FÖR NÄSTAN FÄRDIGA STUDIER</span>
+          </div>
+          <div class="toolbar-right">
+            <span id="score">Avhandlingsframsteg: 0 %</span
+            ><button id="pause" class="text-button" hidden>Pausa Ⅱ</button>
+          </div>
+        </div>
+        <div class="stage" id="stage">
+          <canvas
+            id="game"
+            tabindex="0"
+            aria-label="Flygande doktorand. Håll mellanslag, uppåtpil eller skärmen nedtryckt för att stiga i tangentbordsläge."
+          ></canvas>
+          <div
+            id="announcement"
+            class="announcement"
+            role="status"
+            aria-live="polite"
+          ></div>
+          <div id="overlay" class="overlay">
+            <section id="start-panel" class="panel start-panel">
+              <div class="stamp">
+                ETISKT TVEKSAMT<br />VETENSKAPLIGT OGRUNDAT
+              </div>
+              <div class="eyebrow">
+                EN LITEN STUDIE I ATT HÅLLA SIG OVANFÖR YTAN
+              </div>
+              <h2>Din röst är<br />din <em>lyftkraft.</em></h2>
+              <p>
+                Prata högre för att stiga. Var tyst för att sjunka.<br />Försök
+                undvika akademins vanligaste hinder.
+              </p>
+              <div class="actions">
+                <button id="start-mic" class="primary">
+                  Starta med mikrofon <span aria-hidden="true">↗</span></button
+                ><button id="start-keyboard" class="secondary">
+                  Spela utan mikrofon
+                </button>
+              </div>
+              <div class="start-bottom">
+                <span>Ingen disputation krävs.</span
+                ><button id="start-settings" class="text-button">
+                  Inställningar
+                </button>
+              </div>
+            </section>
+            <section id="permission-panel" class="panel compact" hidden>
+              <div class="eyebrow">TEKNISK FÖRANKRING</div>
+              <h2>Får vi låna<br />din <em>röst?</em></h2>
+              <p>
+                Godkänn mikrofonen i webbläsarens fråga. Vi lyssnar bara på
+                ljudnivån, aldrig på vad du säger.
+              </p>
+              <button id="permission-cancel" class="secondary">
+                Fortsätt utan mikrofon
+              </button>
+            </section>
+            <section id="calibration-panel" class="panel compact" hidden>
+              <div class="eyebrow" id="calibration-step">STEG 1 AV 3</div>
+              <h2>Kalibrera din<br /><em>akademiska röst</em></h2>
+              <p id="calibration-instruction"></p>
+              <div class="large-meter"><div id="calibration-meter"></div></div>
+              <progress
+                id="calibration-progress"
+                max="1"
+                value="0"
+                aria-label="Kalibreringens förlopp"
+              ></progress>
+              <p class="small active-mic"></p>
+              <button id="calibration-next" class="primary">Börja mäta</button
+              ><button id="calibration-settings" class="text-button">
+                Byt mikrofon ↗
+              </button>
+            </section>
+            <section id="ready-panel" class="panel ready-panel" hidden>
+              <div class="eyebrow">EN KORT PROVFLYGNING</div>
+              <h2>Redo för <em>akademin?</em></h2>
+              <p id="ready-instruction"></p>
+              <p class="small">
+                Prova att hålla doktoranden i luften till höger. Inga deadlines.
+                Än.
+              </p>
+              <button id="begin" class="primary">Börja avhandlingen ↗</button
+              ><button id="ready-settings" class="text-button">
+                Inställningar
+              </button>
+            </section>
+            <section id="pause-panel" class="panel compact" hidden>
+              <div class="eyebrow">PAUS ÄR OCKSÅ EN METOD</div>
+              <h2>Pågående <em>fikarast.</em></h2>
+              <p>Avhandlingen kan vänta. Det gör den redan.</p>
+              <button id="resume" class="primary">
+                Tillbaka till forskningen ↗</button
+              ><button id="pause-settings" class="secondary">
+                Inställningar</button
+              ><button id="pause-home" class="text-button">
+                Till startsidan
+              </button>
+            </section>
+            <section id="over-panel" class="panel compact" hidden>
+              <div class="eyebrow">STUDIEN AVBRUTEN</div>
+              <h2 id="over-title"></h2>
+              <p id="over-result"></p>
+              <p id="over-record" class="small"></p>
+              <button id="restart" class="primary">Försök igen ↗</button
+              ><button id="over-home" class="secondary">Till startsidan</button>
+            </section>
+            <section
+              id="settings-panel"
+              class="panel settings-panel"
+              hidden
+              aria-labelledby="settings-title"
+            >
+              <div class="settings-heading">
+                <div>
+                  <div class="eyebrow">LOKALA FÖRESKRIFTER</div>
+                  <h2 id="settings-title">Inställningar</h2>
+                </div>
+                <button id="settings-close" class="secondary">Klart ×</button>
+              </div>
+              <div class="settings-grid">
+                <fieldset>
+                  <legend>Mikrofon</legend>
+                  <label for="microphone">Mikrofon</label
+                  ><select id="microphone">
+                    <option value="">
+                      Standardmikrofon (tillåt åtkomst för namn)
+                    </option>
+                  </select>
+                  <p class="small active-mic">Aktiv mikrofon: inte ansluten</p>
+                  <label for="sensitivity"
+                    >Mikrofonkänslighet
+                    <output id="sensitivity-value"></output></label
+                  ><input
+                    id="sensitivity"
+                    type="range"
+                    min="0.4"
+                    max="2.5"
+                    step="0.05"
+                  />
+                  <div class="large-meter"><div id="test-meter"></div></div>
+                  <div class="inline-actions">
+                    <button id="test-mic" class="secondary">
+                      Testa mikrofon</button
+                    ><button id="recalibrate" class="text-button">
+                      Kalibrera om
+                    </button>
+                  </div>
+                  <p class="small">
+                    Använd gärna hörlurar. Spelets ljud dämpas när mikrofonen
+                    används och tystnar under kalibreringen.
+                  </p>
+                </fieldset>
+                <div>
+                  <fieldset>
+                    <legend>Ljud</legend>
+                    <label class="switch-row" for="music-enabled"
+                      >Musik
+                      <select id="music-enabled">
+                        <option value="true">På</option>
+                        <option value="false">Av</option>
+                      </select></label
+                    ><label for="music-volume"
+                      >Musikvolym
+                      <output id="music-volume-value"></output></label
+                    ><input
+                      id="music-volume"
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                    /><label class="switch-row" for="effects-enabled"
+                      >Ljudeffekter
+                      <select id="effects-enabled">
+                        <option value="true">På</option>
+                        <option value="false">Av</option>
+                      </select></label
+                    ><label for="effects-volume"
+                      >Effektvolym
+                      <output id="effects-volume-value"></output></label
+                    ><input
+                      id="effects-volume"
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                    />
+                  </fieldset>
+                  <fieldset>
+                    <legend>Styrning</legend>
+                    <label for="control-mode">Styr med</label
+                    ><select id="control-mode">
+                      <option value="microphone">Mikrofon</option>
+                      <option value="keyboard">Tangentbord / touch</option>
+                    </select>
+                    <p class="small">
+                      Håll mellanslag, ↑ eller spelytan nedtryckt för att stiga.
+                      Släpp för att sjunka. Esc / P pausar.
+                    </p>
+                  </fieldset>
+                </div>
+              </div>
+              <p id="settings-status" class="small" role="status"></p>
+            </section>
+          </div>
+        </div>
+        <div class="game-footer">
+          <div class="voice-status">
+            <span id="mode-label">DIN RÖST</span>
+            <div
+              class="mini-meter"
+              role="meter"
+              aria-label="Mikrofonnivå"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+            >
+              <i id="live-meter"></i><b></b>
+            </div>
+            <span id="level-label">Tyst → sjunk · Högre → stig</span>
+          </div>
+          <span class="record" id="record">PERSONBÄSTA 0 %</span>
+        </div>
+      </section>
+      <section class="field-notes" aria-label="Så fungerar det">
+        <article>
+          <span class="note-number">01 / STYRNING</span>
+          <h3>Gör din röst hörd.</h3>
+          <p>
+            Tystnad ger fritt fall. En stadig röst håller dig uppe. Precis som
+            på ett seminarium.
+          </p>
+        </article>
+        <article>
+          <span class="note-number">02 / HINDER</span>
+          <h3>Akademin händer.</h3>
+          <p>
+            Handledare, ansökningar och ett litet stickprojekt. Sikta på
+            luckorna i kalendern.
+          </p>
+        </article>
+        <article>
+          <span class="note-number">03 / ÖVERLEVNAD</span>
+          <h3>Ta kaffet. Alltid.</h3>
+          <p>
+            Samla små ljuspunkter för extra framsteg, andrum och tillfälligt
+            flyt.
+          </p>
+        </article>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <span>ETT SPEL. INGEN VALIDERAD FORSKNINGSMETOD.</span>
+      <p>
+        Mikrofonljudet analyseras endast lokalt i din webbläsare och spelas inte
+        in eller skickas någonstans.
+      </p>
+    </footer>
+    <noscript
+      >Spelet behöver JavaScript. Aktivera det i webbläsaren för att börja
+      avhandlingen.</noscript
+    >
+  </body>
+</html>
