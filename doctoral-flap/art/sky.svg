@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3200" height="1020" viewBox="0 0 1600 510">
+ <defs>
+  <pattern id="screen" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+   <circle cx="2.5" cy="2.5" r="1" fill="#006797"/>
+  </pattern>
+  <pattern id="sun" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+   <circle cx="2" cy="2" r="1.25" fill="#f3414c"/>
+  </pattern>
+  <linearGradient id="wash" x1="0" x2="0" y1="0" y2="1">
+    <stop stop-color="#6acced"/><stop offset=".36" stop-color="#c5e1d5"/>
+    <stop offset=".68" stop-color="#fff3d8"/><stop offset=".95" stop-color="#f6af90"/>
+  </linearGradient>
+  <g id="cloud" fill="#fff9e8">
+    <path d="M0 56Q9 48 36 49Q41 36 68 39C78 11 109 10 126 22C140-9 196-9 213 30Q235 23 247 42L277 43 325 53 246 56H159L118 59Z"/>
+    <path d="M28 66L196 64 172 69ZM228 60L360 58 324 65Z"/>
+  </g>
+  <g id="swallows" stroke="#324b77" fill="none" stroke-width="2.5" stroke-linecap="round">
+    <path d="M0 17Q9 15 13 21Q14 15 25 12M29 2Q38 1 43 9Q47 2 58 0M63 25Q68 23 73 28Q76 22 82 22"/>
+  </g>
+  <g id="city">
+    <path d="M0 403V276H44V258L66 243 92 258V281H152V252H190V234H216V280H274V261H311V300H415V263L444 240 474 262V277H511V237L560 236V221H569V237H605V266H712V254H732V238L739 212 746 238V252H784V276H800V403" fill="#629eaa"/>
+    <path d="M0 410V319H33V282H96V302H119V280H149V312H194V265H232V286H309V266L327 241 346 266V282H396V312H475V288H549V304H583V276H687V306H745V282H770V319H800V410Z" fill="#327195"/>
+  </g>
+ </defs>
+ <path d="M0 0H1600V510H0Z" fill="url(#wash)"/>
+ <path d="M0 0H1600V24L1124 59 1415 69 1023 94 1099 55 545 81 830 45 132 104 297 64 0 24Z" fill="url(#screen)" opacity=".32"/>
+ <circle cx="376" cy="131" r="95" fill="#ffc222"/>
+ <circle cx="381" cy="128" r="95" fill="url(#sun)" opacity=".54"/>
+ <use href="#cloud" x="-54" y="46"/>
+ <use href="#cloud" x="1546" y="46"/>
+ <use href="#cloud" transform="translate(330 127) scale(.8)"/>
+ <use href="#cloud" transform="translate(665 16) scale(1.34)"/>
+ <use href="#cloud" x="1045" y="101"/>
+ <use href="#cloud" transform="translate(1442 38) scale(.55)"/>
+ <use href="#swallows" x="482" y="65"/>
+ <use href="#swallows" x="928" y="140"/>
+ <use href="#swallows" transform="translate(1280 58) scale(.67)"/>
+ <g opacity=".74">
+  <use href="#city"/><use href="#city" x="800"/>
+  <!-- Cathedral tower above the trees on the riverbank -->
+  <path d="M665 292V220L698 174 775 183 816 222V296Z" fill="#bf645b"/>
+  <path d="M653 226L696 171 786 179 824 224Z" fill="#186874"/>
+  <path d="M694 190V147H750V236H727V258H694Z" fill="#b85e54"/>
+  <path d="M726 147H750V236H726Z" fill="#844869"/>
+  <path d="M689 152L700 137Q685 127 703 112L708 101V88H713L722 34 731 88H736V102L741 112Q757 132 744 137L755 152Z" fill="#145477"/>
+  <path d="M699 144H746M705 113H739M709 102H735M714 87H730" fill="none" stroke="#80b7ac" stroke-width="3"/>
+  <path d="M722 41V17M716 23H728" fill="none" stroke="#145477" stroke-width="2"/>
+  <circle cx="710" cy="168" r="10" fill="#f7c74d" stroke="#145477" stroke-width="3"/>
+  <path d="M710 161V168L714 171M733 161V180M741 161V180M705 192V218M714 192V218" stroke="#145477" stroke-width="4" fill="none"/>
+ </g>
+ <path d="M0 308Q50 258 115 289Q146 240 219 265Q278 218 340 276Q365 260 400 279Q430 207 517 248Q564 220 602 269Q630 244 660 265Q701 213 799 274Q856 249 903 282Q941 211 1028 267Q1104 208 1177 259Q1227 218 1298 267Q1360 197 1412 283Q1512 221 1600 308V510H0Z" fill="#478f7f"/>
+ <path d="M0 348Q71 285 148 329Q197 275 299 337Q333 280 426 315Q483 258 588 312Q626 260 716 306Q831 251 918 304Q1053 236 1183 296Q1270 236 1344 339Q1474 274 1600 348V510H0Z" fill="url(#screen)"/>
+</svg>

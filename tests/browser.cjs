@@ -43,6 +43,24 @@ const base = process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
     fullPage: true,
   });
   await page.click("#start-keyboard");
+  await page.evaluate(async () => {
+    const { Renderer } = await import("./renderer.js");
+    const { Game } = await import("./game.js");
+    const scene = new Renderer(
+      document.createElement("canvas"),
+      new Game(() => {}),
+    );
+    await Promise.all(
+      [scene.sky, scene.campus, scene.courtyard, scene.sprite].map((img) =>
+        img.decode(),
+      ),
+    );
+    if (
+      scene.sprite.src !==
+      document.querySelector(".illustration img:last-child").src
+    )
+      throw new Error("The player illustration should match the cover");
+  });
   await page.click("#begin");
   await page.waitForTimeout(100);
   await page.keyboard.down("Space");

@@ -1,6 +1,8 @@
 # Avhandlingsflykt
 
-Ett litet, statiskt webbläsarspel om att hålla sig flygande genom forskarutbildningen. Hela gränssnittet är på svenska. Doktoranden flyger på en uppslagen bok genom ett bibliotek i risografistil. Spelet kombinerar SVG-illustrationer och Canvas med originalmusik i Web Audio. Inga externa resurser, ramverk, API-nycklar eller byggsteg behövs.
+Ett litet, statiskt webbläsarspel om att hålla sig flygande genom forskarutbildningen. Hela gränssnittet är på svenska. Doktoranden flyger på en uppslagen bok genom ett universitetslandskap i risografistil. Spelet kombinerar en figur i WebP-format, SVG-illustrationer och Canvas med originalmusik i Web Audio. Inga externa resurser, ramverk, API-nycklar eller byggsteg behövs.
+
+Flygturen börjar vid en tolkning av [Arken vid Åbo Akademi](https://sarcsigge.fi/projects/arken/). Längre fram syns former från [Aalto-universitetets campus i Otnäs](https://www.aalto.fi/sites/default/files/2019-02/walking_on_campus_en.pdf#page=2) och [Helsingfors universitets huvudbyggnad](https://blogs.helsinki.fi/hym-kuukauden-esine/2022/04/21/c-l-engelin-rakennuspiirustus-helsingin-yliopiston-paarakennuksesta/). Byggnaderna bildar tillsammans ett fiktivt campus. Himlen, fasaderna och gården rör sig i olika takt. Om du har valt minskad rörelse i systemet står bakgrunden stilla.
 
 Illustrationerna finns i `art/`. De lokala typsnitten Anton, Pixelify Sans och DM Sans distribueras under SIL Open Font License 1.1. I `fonts/` finns både WOFF2-filerna från Fontsource och licensen för varje typsnitt.
 

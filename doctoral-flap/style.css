@@ -253,6 +253,11 @@ h1 em {
   height: 100%;
   object-fit: contain;
 }
+.illustration img:last-child {
+  width: 84%;
+  height: 84%;
+  inset: 3% 6% 13% 10%;
+}
 @keyframes glide {
   0%,
   100% {

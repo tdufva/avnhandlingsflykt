@@ -20,9 +20,9 @@ const pillar = {
 };
 const bookColors = [P.green, P.yellow, P.red, P.blue, P.pink];
 
-function artwork(name) {
+function artwork(file) {
   const img = new Image();
-  img.src = new URL(`./art/${name}.svg`, import.meta.url).href;
+  img.src = new URL(`./art/${file}`, import.meta.url).href;
   return img;
 }
 
@@ -44,9 +44,11 @@ export class Renderer {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.game = game;
-    this.library = artwork("library");
-    this.sprite = artwork("researcher");
-    this.cup = artwork("coffee");
+    this.sky = artwork("sky.svg");
+    this.campus = artwork("campus.svg");
+    this.courtyard = artwork("courtyard.svg");
+    this.sprite = artwork("researcher.webp");
+    this.cup = artwork("coffee.svg");
     this.dots = halftone(this.ctx);
     this.elapsed = 0;
     this.reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -140,15 +142,31 @@ export class Renderer {
     this.rect(46, 57, 24, 21, this.dots);
     c.restore();
   }
+  panorama(image, distance, height, opacity, offset = 0) {
+    if (!image.naturalWidth) return;
+    const width = Math.round(
+      (image.naturalWidth * height) / image.naturalHeight,
+    );
+    this.ctx.globalAlpha = opacity;
+    for (
+      let x = -Math.floor((distance + offset) % width);
+      x < this.width;
+      x += width
+    )
+      this.ctx.drawImage(image, x, C.worldHeight - height, width, height);
+  }
   background(distance) {
     const c = this.ctx,
       w = this.width;
     this.rect(0, 0, w, C.worldHeight, P.paper);
-    c.globalAlpha = 0.26;
-    if (this.library.naturalWidth) {
-      for (let x = -Math.floor((distance * 0.17) % 800); x < w; x += 800)
-        c.drawImage(this.library, x, 0, 800, 510);
-    }
+    // Keep Arken in view at take-off, even on a narrow phone.
+    const offset = Math.max(0, 477 - w / 2);
+    this.panorama(this.sky, distance * 0.055, C.worldHeight, 0.85, offset);
+    this.panorama(this.campus, distance * 0.25, C.worldHeight, 1, offset);
+    this.panorama(this.courtyard, distance * 0.4, 220, 0.9, offset);
+    // A single wash keeps scenery pale without showing the skyline through walls.
+    c.globalAlpha = 0.55;
+    this.rect(0, 0, w, C.worldHeight, P.paper);
     c.globalAlpha = 1;
     this.rect(0, 495, w, 15, P.ink);
     for (let x = -(distance * 0.5) % 28; x < w + 10; x += 28)
@@ -176,7 +194,7 @@ export class Renderer {
         );
       }
     }
-    if (this.sprite.naturalWidth) c.drawImage(this.sprite, -70, -50, 134, 112);
+    if (this.sprite.naturalWidth) c.drawImage(this.sprite, -61, -50, 120, 100);
     else this.circle(0, 0, 18, P.red, P.ink);
     if (level > 0.8) this.caption("!!", 49, -40, 24, "23px Anton", 24, P.red);
     c.restore();

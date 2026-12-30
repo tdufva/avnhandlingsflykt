@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2700" height="440" viewBox="0 0 1350 220">
+ <defs>
+  <pattern id="dots" width="5.6" height="5.6" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+   <circle cx="2.8" cy="2.8" r="1.45" fill="#162858"/>
+  </pattern>
+  <g id="tree">
+   <path d="M-89 2L-15-5 41-4-7 0 86 5 1 4-24 10-19 6-110 8Z" fill="#553762" opacity=".55"/>
+   <path d="M-72-103Q-96-126-73-144Q-88-168-54-178Q-54-206-15-200Q2-224 25-203Q42-216 53-181Q87-181 73-147Q108-115 72-101Q78-80 40-84Q34-62 7-78Q-20-64-36-85Q-67-77-72-103" fill="#0c9070"/>
+   <path d="M-72-103Q-96-126-73-144Q-88-168-54-178Q-54-206-15-200C-26-168-67-178-38-137Q-25-109-3-137Q5-104 50-115Q50-95 72-101Q78-80 40-84Q34-62 7-78Q-20-64-36-85Q-67-77-72-103Z" fill="#006577"/>
+   <path d="M-79-144Q-94-169-56-180Q-57-208-17-202Q1-226 28-208Q44-217 54-184Q88-182 74-145Q81-123 56-125Q65-145 38-141Q37-170 11-147Q1-163-25-153Q-45-146-50-116Z" fill="#eab63d"/>
+   <path d="M-67-96Q-83-112-70-136Q-46-101-21-115Q-9-147 30-120Q45-129 66-107Q91-86 45-84Q34-60 7-76Q-22-68-39-85Q-60-78-67-96Z" fill="url(#dots)"/>
+   <path d="M-8 1L-2-75 -48-130 -10-96 -14-114 -40-156 -7-120 -6-95 4-84 10-131 5-166 15-138 44-166 17-125 11-95 59-126 11-86 5-74 8-1Z" fill="#352f53"/>
+   <path d="M-4-7L1-76M6-78L37-107M-1-80L-31-115" fill="none" stroke="#dc7155" stroke-width="2.5"/>
+  </g>
+  <g id="bike" stroke="#242345" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 1L86 0" stroke-width="3.5" opacity=".45"/>
+    <g stroke-width="1" opacity=".65">
+     <path id="spokes" d="M0-17H34M17-34V0M5-5L29-29M5-29L29-5"/>
+     <use href="#spokes" x="48"/>
+    </g>
+    <circle cx="17" cy="-17" r="17"/><circle cx="65" cy="-17" r="17"/>
+    <path d="M17-17L33-37 40-17ZM33-37L56-39 40-17M65-17L53-50H63" stroke="currentColor" stroke-width="3.5"/>
+    <path d="M33-37L30-45M25-46H37M52-49H64L62-44"/>
+    <path d="M9-39H28M12-39L17-17M40-17L44-11H49"/>
+    <circle cx="40" cy="-17" r="4"/>
+   </g>
+   <g id="bench">
+    <path d="M-15 0H120L144 5H11Z" fill="#6a4962" opacity=".55"/>
+    <path d="M7 0L13-20 8-43M14-20L21 0M87 0L93-20 88-43M94-20L101 0" stroke="#262953" stroke-width="4" fill="none"/>
+    <path d="M0-40H105M1-30H106M-3-18H110" stroke="#b84237" stroke-width="8"/>
+    <path d="M-3-19H110" stroke="#ffb02c" stroke-width="3"/>
+   </g>
+   <g id="light">
+    <path d="M0 0V-152" stroke="#154963" stroke-width="4"/>
+    <path d="M-8 0L-4-22H4L8 0Z" fill="#174160"/>
+    <path d="M-10-168H10L6-146H-6Z" fill="#ffce55" stroke="#154963" stroke-width="2"/>
+    <path d="M-16-168H16L5-175H-5Z" fill="#154963"/>
+   </g>
+ </defs>
+ <use href="#bench" x="88" y="185"/>
+ <use href="#light" x="250" y="180"/>
+ <use href="#bike" x="265" y="189" color="#bd2041"/>
+ <use href="#bike" x="300" y="196" color="#006677"/>
+ <use href="#light" transform="translate(670 166) scale(.8)"/>
+ <use href="#tree" transform="translate(880 188) scale(.86)"/>
+ <use href="#bench" x="836" y="194"/>
+ <use href="#tree" transform="translate(1087 204) scale(.97)"/>
+ <use href="#bike" x="1124" y="205" color="#bc2442"/>
+ <use href="#bike" x="1151" y="195" color="#034d8b"/>
+ <use href="#light" x="1301" y="184"/>
+</svg>
