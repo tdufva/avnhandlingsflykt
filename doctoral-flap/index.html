@@ -6,43 +6,150 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#f4f1e8" />
+    <meta name="theme-color" content="#fff3d8" />
     <meta
       name="description"
       content="Håll en doktorand flygande genom akademin – med din röst. Ett litet spel om den stora avhandlingen."
     />
     <title>Avhandlingsflykt — ett spel om akademisk överlevnad</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="./fonts/anton.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="./style.css" />
     <script type="module" src="./main.js"></script>
   </head>
   <body>
     <header class="masthead">
       <a class="wordmark" href="./"
-        ><span class="brand-mark">a↗</span> avhandlingsflykt<span
-          class="edition"
-          >ETT AKADEMISKT ÖVERLEVNADSSPEL</span
-        ></a
-      ><button id="header-settings" class="text-button">
-        Inställningar <span aria-hidden="true">↗</span>
-      </button>
+        ><img
+          src="./favicon.svg"
+          width="56"
+          height="44"
+          alt=""
+        />Avhandlingsflykt</a
+      >
+      <div class="top-tools">
+        <div class="best">
+          <svg aria-hidden="true" viewBox="0 0 24 22">
+            <path
+              d="M5 0h14v2h5v8h-2v2h-4v2h-2v2h-2v2h5v4H5v-4h5v-2H8v-2H6v-2H2v-2H0V2h5Z"
+              fill="currentColor"
+            />
+            <path
+              d="M7 2h10v9h-2v2H9v-2H7ZM2 4h3v6H4V8H2Zm17 0h3v4h-2v2h-1ZM7 19h10v1H7Z"
+              fill="#ffbf13"
+            />
+            <path d="M9 4v5" stroke="#fff9dc" stroke-width="2" />
+          </svg>
+          <span id="record">Personbästa 0 %</span>
+        </div>
+        <button
+          id="start-settings"
+          class="text-button gear"
+          aria-label="Inställningar"
+        >
+          <svg aria-hidden="true" viewBox="0 0 22 22">
+            <path
+              fill="currentColor"
+              fill-rule="evenodd"
+              d="M8 0h6v3h2V2h3v2h1v3h-1v1h3v6h-3v1h1v3h-2v2h-3v-1h-1v3H8v-3H7v1H4v-2H2v-3h1v-1H0V8h3V7H2V4h2V2h3v1h1ZM8 7v1H7v6h1v1h6v-1h1V8h-1V7Z"
+            />
+          </svg>
+          <span>Inställningar</span>
+        </button>
+      </div>
     </header>
     <main>
-      <section id="intro" class="intro">
-        <div class="eyebrow">
-          <span class="live-dot"></span> RAPPORT FRÅN FORSKARUTBILDNINGEN · NR
-          001
-        </div>
-        <h1>Hur känns det att skriva<br />en <em>doktorsavhandling?</em></h1>
-        <p>Försök hålla dig flygande genom akademin.</p>
-      </section>
       <section id="game-shell" class="game-shell" aria-label="Avhandlingsflykt">
+        <section id="start-panel" class="start-panel">
+          <div class="poster">
+            <div class="headline">
+              <h1>
+                Hur känns det <br />att skriva en <br /><em
+                  >doktorsavhandling?</em
+                >
+              </h1>
+              <p>Försök hålla dig flygande genom akademin.</p>
+            </div>
+            <div class="illustration">
+              <img src="./art/flight.svg" alt="" width="680" height="570" />
+              <img
+                src="./art/researcher.svg"
+                alt="En doktorand svävar på en uppslagen bok bland flygande papper och spillt kaffe."
+                width="680"
+                height="570"
+              />
+            </div>
+            <div class="actions">
+              <button id="start-mic" class="primary">
+                <svg aria-hidden="true" viewBox="0 0 20 24">
+                  <path
+                    d="M7 0h6v2h2v10h-2v2H7v-2H5V2h2ZM0 9h3v5h2v2h10v-2h2V9h3v6h-2v2h-2v2h-5v2h5v3H4v-3h5v-2H4v-2H2v-2H0Z"
+                    fill="currentColor"
+                  />
+                </svg>
+                Starta med mikrofon
+              </button>
+              <button id="start-keyboard" class="secondary">
+                <svg aria-hidden="true" viewBox="0 0 30 22">
+                  <path
+                    fill="currentColor"
+                    fill-rule="evenodd"
+                    d="M0 2h30v18H0ZM3 5v12h24V5Z"
+                  />
+                  <path
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-dasharray="3 2"
+                    d="M6 8h19M6 11.5h19"
+                  />
+                  <path stroke="currentColor" stroke-width="2" d="M9 15h12" />
+                </svg>
+                Spela utan mikrofon
+              </button>
+            </div>
+          </div>
+          <div class="start-input">
+            <div class="source">
+              <label for="start-microphone">Mikrofon</label>
+              <select id="start-microphone">
+                <option value="">Standardmikrofon</option>
+              </select>
+              <button id="preview-mic" class="text-button">
+                Testa mikrofon
+              </button>
+            </div>
+            <div class="sensitivity">
+              <label for="start-sensitivity"
+                >Mikrofonkänslighet
+                <output
+                  id="start-sensitivity-value"
+                  for="start-sensitivity"
+                ></output>
+              </label>
+              <input
+                id="start-sensitivity"
+                type="range"
+                min="0.4"
+                max="2.5"
+                step="0.05"
+              />
+            </div>
+            <span id="start-status" role="status"
+              >Testa mikrofonen för att se enhetsnamnen.</span
+            >
+          </div>
+        </section>
         <div class="game-toolbar">
           <div class="course">
             <span class="live-dot"></span><span id="chapter"></span>
           </div>
           <div class="toolbar-right">
-            <span class="record" id="record">PERSONBÄSTA 0 %</span>
             <span id="score" hidden>Avhandlingsframsteg: 0 %</span
             ><button id="pause" class="text-button" hidden>Pausa Ⅱ</button>
           </div>
@@ -82,53 +189,6 @@
             aria-live="polite"
           ></div>
           <div id="overlay" class="overlay">
-            <section id="start-panel" class="panel start-panel">
-              <div class="stamp">
-                ETISKT TVEKSAMT<br />VETENSKAPLIGT OGRUNDAT
-              </div>
-              <h2>Din röst är<br />din <em>lyftkraft.</em></h2>
-              <p>
-                Prata högre för att stiga. Var tyst för att sjunka.<br />Försök
-                undvika akademins vanligaste hinder.
-              </p>
-              <div class="start-input">
-                <label for="start-microphone">Mikrofon</label>
-                <button id="preview-mic" class="text-button">
-                  Testa mikrofon
-                </button>
-                <select id="start-microphone">
-                  <option value="">Standardmikrofon</option>
-                </select>
-                <label for="start-sensitivity"
-                  >Mikrofonkänslighet
-                  <output
-                    id="start-sensitivity-value"
-                    for="start-sensitivity"
-                  ></output>
-                </label>
-                <input
-                  id="start-sensitivity"
-                  type="range"
-                  min="0.4"
-                  max="2.5"
-                  step="0.05"
-                />
-              </div>
-              <div class="actions">
-                <button id="start-mic" class="primary">
-                  Starta med mikrofon <span aria-hidden="true">↗</span></button
-                ><button id="start-keyboard" class="secondary">
-                  Spela utan mikrofon
-                </button>
-              </div>
-              <div class="start-bottom">
-                <span id="start-status" role="status"
-                  >10 sekunders uppvärmning ingår.</span
-                ><button id="start-settings" class="text-button">
-                  Inställningar
-                </button>
-              </div>
-            </section>
             <section id="permission-panel" class="panel compact" hidden>
               <div class="eyebrow">TEKNISK FÖRANKRING</div>
               <h2>Får vi låna<br />din <em>röst?</em></h2>
@@ -292,33 +352,32 @@
       </section>
       <section class="field-notes" aria-label="Så fungerar det">
         <article>
-          <span class="note-number">01 / STYRNING</span>
-          <h3>Gör din röst hörd.</h3>
-          <p>
-            Tystnad ger fritt fall. En stadig röst håller dig uppe. Precis som
-            på ett seminarium.
-          </p>
+          <img src="./art/voice.svg" alt="" width="68" height="68" />
+          <div>
+            <h3>Gör din röst hörd.</h3>
+            <p>Prata högre för att stiga. Var tyst för att sjunka.</p>
+          </div>
         </article>
         <article>
-          <span class="note-number">02 / HINDER</span>
-          <h3>Akademin händer.</h3>
-          <p>
-            Handledare, ansökningar och ett litet stickprojekt. Sikta på
-            luckorna i kalendern.
-          </p>
+          <img src="./art/books.svg" alt="" width="68" height="68" />
+          <div>
+            <h3>Akta dig för hinder!</h3>
+            <p>Undvik handledare, ansökningar och andra akademiska hinder.</p>
+          </div>
         </article>
         <article>
-          <span class="note-number">03 / ÖVERLEVNAD</span>
-          <h3>Ta kaffet. Alltid.</h3>
-          <p>
-            Samla små ljuspunkter för extra framsteg, andrum och tillfälligt
-            flyt.
-          </p>
+          <img src="./art/coffee.svg" alt="" width="68" height="68" />
+          <div>
+            <h3>Ta kaffet. Alltid.</h3>
+            <p>
+              Samla bonusar för extra framsteg, andrum och tillfälligt flyt.
+            </p>
+          </div>
         </article>
       </section>
     </main>
     <footer class="site-footer">
-      <span>ETT SPEL. INGEN VALIDERAD FORSKNINGSMETOD.</span>
+      <span aria-hidden="true" class="inks"></span>
       <p>
         Mikrofonljudet analyseras endast lokalt i din webbläsare och spelas inte
         in eller skickas någonstans.

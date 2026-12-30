@@ -21,6 +21,17 @@ const base = process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
   });
   await page.goto(base);
   assert(await page.locator("#start-panel").isVisible());
+  await page.evaluate(() => document.fonts.ready);
+  assert.equal(
+    await page.evaluate(
+      () =>
+        [...document.images].every(
+          (img) => img.complete && img.naturalWidth > 0,
+        ) && [...document.fonts].every((font) => font.status === "loaded"),
+    ),
+    true,
+    "All illustrations and the three local typefaces should load",
+  );
   assert.equal(
     await page.evaluate(
       () => document.documentElement.scrollWidth > innerWidth,
@@ -506,6 +517,14 @@ const base = process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
     false,
   );
   await mobile.tap("#start-keyboard");
+  await mobile.setViewportSize({ width: 320, height: 640 });
+  const ready = await mobile.locator("#ready-panel").boundingBox();
+  const stage = await mobile.locator("#stage").boundingBox();
+  assert(
+    ready.y - stage.y >= stage.height * 0.34,
+    "Leave room above the instructions to see the practice flight",
+  );
+  await mobile.setViewportSize({ width: 390, height: 844 });
   await mobile.tap("#begin");
   await mobile.waitForTimeout(100);
   const box = await mobile.locator("#game").boundingBox();

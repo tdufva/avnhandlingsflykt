@@ -1,6 +1,8 @@
 # Avhandlingsflykt
 
-Ett litet, statiskt webbläsarspel om att hålla sig flygande genom forskarutbildningen. Hela gränssnittet är på svenska. Originalgrafik ritas med Canvas och originalmusiken skapas med Web Audio. Inga externa resurser, ramverk, API-nycklar eller byggsteg behövs.
+Ett litet, statiskt webbläsarspel om att hålla sig flygande genom forskarutbildningen. Hela gränssnittet är på svenska. Doktoranden flyger på en uppslagen bok genom ett bibliotek i risografistil. Spelet kombinerar SVG-illustrationer och Canvas med originalmusik i Web Audio. Inga externa resurser, ramverk, API-nycklar eller byggsteg behövs.
+
+Illustrationerna finns i `art/`. De lokala typsnitten Anton, Pixelify Sans och DM Sans distribueras under SIL Open Font License 1.1. I `fonts/` finns både WOFF2-filerna från Fontsource och licensen för varje typsnitt.
 
 ## Kör lokalt
 

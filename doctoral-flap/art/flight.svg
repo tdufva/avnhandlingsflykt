@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 570" fill="#171c47" stroke="#171c47" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+ <defs>
+   <pattern id="dot" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(25)">
+     <circle cx="2.5" cy="2.5" r="1.25" fill="#171c47" stroke="none"/>
+   </pattern>
+   <pattern id="cyan" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+     <circle cx="3" cy="3" r="1.65" fill="#0058b9" stroke="none"/>
+   </pattern>
+   <pattern id="hot" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+     <circle cx="2.5" cy="2.5" r="1.4" fill="#df0741" stroke="none"/>
+   </pattern>
+   <path id="star" d="M0-24Q2-2 17 0Q2 2 0 24Q-2 2-17 0Q-2-2 0-24"/>
+   <g id="sheet">
+     <path d="M0 5Q17 0 65 6Q60 45 76 88Q46 82 15 89Q-1 48 0 5Z" fill="#0058b9" stroke="none" transform="translate(-5 4)"/>
+     <path d="M0 5Q17 0 65 6Q60 45 76 88Q46 82 15 89Q-1 48 0 5Z" fill="#fff5db" stroke-width="3"/>
+     <path d="M10 19h23" stroke="#e20844" stroke-width="6"/>
+     <path d="M10 31H52M11 39H53M13 47H52M15 55H55M17 63H42" fill="none" stroke-width="2.4"/>
+     <path d="M16 87Q42 79 74 87Q64 68 64 28Q51 72 16 87Z" fill="url(#cyan)" stroke="none"/>
+   </g>
+ </defs>
+ <!-- Separate flat and screened ink passes. -->
+ <g stroke="none">
+   <path fill="#ffc21b" d="M184 128Q231 53 340 46C491 39 583 136 586 255Q593 350 524 427Q471 484 362 484C212 486 131 385 131 263Q130 194 184 128"/>
+   <path fill="url(#hot)" opacity=".55" d="M438 55A225 225 0 0 1 526 430Q638 175 438 55"/>
+   <path fill="url(#cyan)" d="M150 161Q75 317 189 427L11 479L128 435L50 445L163 396L48 404L158 363L80 366L13 358L100 342L2 334L129 306Q122 214 150 161"/>
+   <path fill="#f5898b" d="M50 464L252 398L194 431L612 322L543 361L652 341L188 524L242 489L13 549L164 483L91 492L181 455Z"/>
+   <path fill="#00816d" d="M272 507L565 409L501 448L627 411L318 537L379 505Z"/>
+   <path fill="url(#cyan)" d="M245 534L652 398L358 544L436 493Z"/>
+   <use href="#star" transform="translate(592 110) scale(1.25)" fill="#e20844"/>
+   <use href="#star" transform="translate(629 142) scale(.5)" fill="#0058b9"/>
+   <use href="#star" transform="translate(145 46) scale(.75)" fill="#00816d"/>
+   <use href="#star" transform="translate(94 390) scale(.55)" fill="#e20844"/>
+   <use href="#star" transform="translate(519 492)" fill="#0058b9"/>
+   <use href="#star" transform="translate(481 521) scale(.45)" fill="#e20844"/>
+   <use href="#star" transform="translate(58 257) scale(.6)" fill="#0058b9"/>
+ </g>
+ <g fill="none">
+   <path stroke="#0058b9" stroke-width="6" d="M37 307l111-11M92 283l45-4M18 367l170-31M17 494l127-42M56 509l66-20"/>
+   <path d="M51 324l110-12M96 354l62-12M72 466l119-40M126 507l95-33M144 515l46-16" stroke-width="2"/>
+ </g>
+ <use href="#sheet" transform="translate(18 118) rotate(-23) scale(.88)"/>
+ <use href="#sheet" transform="translate(165 199) rotate(28) scale(.77)"/>
+ <use href="#sheet" transform="translate(600 181) rotate(19) scale(.87)"/>
+ <use href="#sheet" transform="translate(565 455) rotate(-26) scale(.8)"/>
+ <!-- A particularly unstable cup of coffee. -->
+ <g transform="translate(97 225) rotate(-31)">
+  <path d="M6 3H72L63 70H15Z" fill="#fff3d4"/>
+  <path d="M8 16H70L66 48H12Z" fill="#028875" stroke="none"/>
+  <path d="M39 23c-12 0-12 12 0 18c12-6 12-18 0-18" fill="#fff3d4" stroke="none"/>
+  <path d="M57 5H72L63 70H34Z" fill="url(#dot)" stroke="none"/>
+  <ellipse cx="39" cy="3" rx="33" ry="6"/>
+  <path d="M42 6C70 5 38-42 6-37C-21-35-16-15-2-20Q26-31 42 6Z" stroke="none"/>
+  <circle cx="-24" cy="-23" r="4" stroke="none"/><circle cx="-10" cy="-48" r="6" stroke="none"/>
+ </g>
+</svg>

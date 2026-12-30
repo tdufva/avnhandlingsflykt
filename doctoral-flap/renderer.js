@@ -1,26 +1,62 @@
 import { CONFIG as C } from "./config.js";
+
 const P = {
-  ink: "#304d57",
-  paper: "#fffaf0",
-  coral: "#c76d50",
-  green: "#789582",
-  light: "#dce5d9",
-  line: "#b3c3b7",
-  muted: "#7f968a",
+  ink: "#171c47",
+  paper: "#fff3d8",
+  cream: "#fff8e4",
+  blue: "#064fb5",
+  red: "#df0740",
+  yellow: "#ffc321",
+  green: "#007764",
+  pink: "#ffa4a0",
 };
+const pillar = {
+  books: P.ink,
+  coffee: P.yellow,
+  paper: P.green,
+  form: P.blue,
+  yarn: P.pink,
+  abstract: P.red,
+};
+const bookColors = [P.green, P.yellow, P.red, P.blue, P.pink];
+
+function artwork(name) {
+  const img = new Image();
+  img.src = new URL(`./art/${name}.svg`, import.meta.url).href;
+  return img;
+}
+
+function halftone(ctx) {
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 8;
+  const c = tile.getContext("2d");
+  c.fillStyle = "#171c4799";
+  for (const n of [2, 6]) {
+    c.beginPath();
+    c.arc(n, n, 1.35, 0, Math.PI * 2);
+    c.fill();
+  }
+  return ctx.createPattern(tile, "repeat");
+}
+
 export class Renderer {
   constructor(canvas, game) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.game = game;
+    this.library = artwork("library");
+    this.sprite = artwork("researcher");
+    this.cup = artwork("coffee");
+    this.dots = halftone(this.ctx);
     this.elapsed = 0;
     this.reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    this.narrow = matchMedia("(max-width: 660px)");
+    this.narrow = matchMedia("(max-width: 700px)");
     this.resize();
   }
   resize() {
     const box = this.canvas.getBoundingClientRect(),
       dpr = Math.min(devicePixelRatio || 1, 2);
+    if (!box.height || !box.width) return;
     this.canvas.width = box.width * dpr;
     this.canvas.height = box.height * dpr;
     this.scale = box.height / C.worldHeight;
@@ -34,11 +70,11 @@ export class Renderer {
     c.fillRect(x, y, w, h);
     if (stroke) {
       c.strokeStyle = stroke;
-      c.lineWidth = 1;
+      c.lineWidth = 2;
       c.strokeRect(x, y, w, h);
     }
   }
-  line(x, y, x2, y2, color = P.ink, width = 1) {
+  line(x, y, x2, y2, color = P.ink, width = 2) {
     const c = this.ctx;
     c.beginPath();
     c.strokeStyle = color;
@@ -55,400 +91,277 @@ export class Renderer {
     c.fill();
     if (stroke) {
       c.strokeStyle = stroke;
-      c.lineWidth = 1.5;
+      c.lineWidth = 2.5;
       c.stroke();
     }
   }
-  text(
+  caption(
     text,
     x,
     y,
-    size = 12,
+    width,
+    font = '800 13px "DM Sans"',
+    lineHeight = 16,
     color = P.ink,
-    font = "monospace",
-    align = "left",
   ) {
     const c = this.ctx;
+    c.font = font;
     c.fillStyle = color;
-    c.font = `${size}px ${font}`;
-    c.textAlign = align;
-    c.fillText(text, x, y);
-  }
-  wrap(text, x, y, maxWidth, size = 13, lineHeight = 17) {
-    const c = this.ctx;
-    c.font = `${size}px Arial`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    const lines = [];
     let line = "";
     for (const word of text.split(" ")) {
-      if (c.measureText(line + word).width > maxWidth && line) {
-        this.text(line.trim(), x, y, size, P.ink, "Arial", "center");
-        line = word + " ";
-        y += lineHeight;
-      } else line += word + " ";
+      if (line && c.measureText(line + " " + word).width > width) {
+        lines.push(line);
+        line = "";
+      }
+      line += (line ? " " : "") + word;
     }
-    this.text(line.trim(), x, y, size, P.ink, "Arial", "center");
-    return y;
+    lines.push(line);
+    lines.forEach((s, i) =>
+      c.fillText(s, x, y + (i - (lines.length - 1) / 2) * lineHeight, width),
+    );
   }
-  paper(x, y, w, h, angle = 0) {
+  paper(x, y, w, h, angle = 0, form = false) {
     const c = this.ctx;
     c.save();
     c.translate(x, y);
     c.rotate(angle);
-    this.rect(3, 4, w, h, "#304d5710");
-    this.rect(0, 0, w, h, P.paper, P.line);
-    this.rect(9, 12, w * 0.55, 3, P.muted);
-    for (let i = 0; i < 3; i++)
-      this.rect(9, 23 + i * 8, w - 18 - (i === 2 ? 12 : 0), 1.5, "#b4c2b8");
-    c.restore();
-  }
-  books(x, y, w, h) {
-    let yy = y + h;
-    let i = 0;
-    const colors = ["#819689", "#d5b699", "#b5c4b4", "#e6ddc5"];
-    while (yy > y) {
-      const bh = Math.min(18 + (i % 3) * 6, yy - y);
-      yy -= bh;
-      this.rect(
-        x + (i % 2) * 5,
-        yy,
-        w - (i % 2) * 8,
-        bh - 2,
-        colors[i % 4],
-        P.muted,
-      );
-      this.line(x + 12, yy + 4, x + 12, yy + bh - 5, P.paper);
-      this.line(x + 22, yy + bh / 2, x + w - 13, yy + bh / 2, "#ffffff50");
-      i++;
-    }
-  }
-  plant(x, y, scale = 1) {
-    const c = this.ctx;
-    c.save();
-    c.translate(x, y);
-    c.scale(scale, scale);
-    this.line(0, 0, -3, -100, P.muted, 2);
+    c.scale(w / 70, h / 78);
+    this.rect(4, 4, 70, 78, P.ink);
+    this.rect(0, 0, 70, 78, P.cream, P.ink);
+    this.rect(8, 10, 35, 6, P.red);
     for (let i = 0; i < 5; i++) {
-      const side = i % 2 ? 1 : -1;
-      c.save();
-      c.translate(-1, -25 - i * 15);
-      c.rotate(side * 0.65);
-      c.fillStyle = "#9eb19b";
-      c.beginPath();
-      c.ellipse(side * 12, -12, 9, 23, side * 0.2, 0, Math.PI * 2);
-      c.fill();
-      c.restore();
+      const yy = 26 + i * 10;
+      this.line(form ? 20 : 8, yy, i === 4 ? 42 : 62, yy);
+      if (form) this.rect(8, yy - 3, 6, 6, P.yellow, P.ink);
     }
-    this.rect(-19, -7, 38, 39, "#c7ad91");
-    this.line(-19, -7, 19, -7, "#a98f79", 3);
+    this.rect(46, 57, 24, 21, this.dots);
     c.restore();
   }
   background(distance) {
     const c = this.ctx,
       w = this.width;
-    this.rect(0, 0, w, C.worldHeight, "#e7ede2");
-    // Quiet university corridor, in three parallax layers.
-    const offset = (distance * 0.13) % 350;
-    for (let x = -offset - 180; x < w + 350; x += 350) {
-      this.rect(x, 40, 220, 303, "#e1e9dc", "#ccd7c9");
-      this.line(x + 110, 40, x + 110, 342, "#ced9cc");
-      this.line(x, 182, x + 220, 182, "#d0dbce");
-      this.rect(x + 25, 75, 67, 74, "#dbe5d5");
-      this.rect(x + 129, 203, 61, 118, "#dce5d6");
-      this.text(
-        "INSTITUTIONEN",
-        x + 110,
-        31,
-        7,
-        "#9cae9e",
-        "monospace",
-        "center",
-      );
+    this.rect(0, 0, w, C.worldHeight, P.paper);
+    c.globalAlpha = 0.26;
+    if (this.library.naturalWidth) {
+      for (let x = -Math.floor((distance * 0.17) % 800); x < w; x += 800)
+        c.drawImage(this.library, x, 0, 800, 510);
     }
-    const near = (distance * 0.28) % 740;
-    for (let x = -near - 80; x < w + 740; x += 740) {
-      this.rect(x, 315, 205, 136, "#c9d5c5", "#adbeae");
-      for (let row = 0; row < 3; row++) {
-        this.rect(x + 7, 325 + row * 40, 191, 30, "#dde5d6");
-        for (let j = 0; j < 12; j++) {
-          const bw = 8 + (j % 3) * 3;
-          this.rect(
-            x + 13 + j * 15,
-            329 + row * 40 + (j % 2) * 4,
-            bw,
-            26 - (j % 2) * 4,
-            ["#a7b59f", "#b8c1a8", "#c6bba2", "#8ea799"][j % 4],
-          );
-        }
-        this.line(x, 358 + row * 40, x + 205, 358 + row * 40, "#9aaf9d", 3);
-      }
-      this.plant(x + 294, 417, 0.8);
-      this.paper(x + 414, 102, 80, 105, -0.045);
-      this.text("SEMINARIUM", x + 454, 127, 8, P.muted, "monospace", "center");
-      this.line(x + 429, 157, x + 464, 178, "#c4a38b");
-      this.line(x + 464, 178, x + 478, 145, "#c4a38b");
-      this.rect(x + 529, 165, 44, 45, "#e5d9aa");
-      this.text("LÄS!", x + 551, 189, 9, P.muted, "monospace", "center");
-    }
-    this.rect(0, 450, w, 60, "#dce3d4");
-    this.line(0, 450, w, 450, "#acbea9");
-    this.line(0, 478, w, 478, "#d1dbca");
-    for (let x = -(distance * 0.4) % 150; x < w; x += 150)
-      this.line(x, 478, x - 30, 510, "#cbd7c4");
-    this.rect(0, 495, w, 15, "#b6c8b2");
+    c.globalAlpha = 1;
+    this.rect(0, 495, w, 15, P.ink);
+    for (let x = -(distance * 0.5) % 28; x < w + 10; x += 28)
+      this.line(x, 512, x + 13, 497, P.yellow, 10);
+    this.rect(0, 495, w, 3, P.ink);
   }
   researcher(x, y, level, scale = 1) {
     const c = this.ctx;
     c.save();
     c.translate(x, y);
     c.scale(scale, scale);
-    c.rotate((level - 0.42) * -0.16);
+    c.rotate((level - 0.42) * -0.32);
+    this.line(-66 - level * 54, 25, -25, 19, P.pink, 7);
+    this.line(-54 - level * 48, 37, -17, 27, P.green, 5);
+    this.line(-65 - level * 32, 7, -39, 5, P.blue, 3);
     if (level > 0.55) {
-      for (let i = 0; i < 3; i++) {
-        const t = this.reduced ? i : this.elapsed * 3 + i;
+      for (let i = 0; i < (level > 0.8 ? 3 : 1); i++) {
+        const t = this.elapsed * 4 + i * 2;
         this.paper(
-          -44 - i * 17,
-          -26 + Math.sin(t) * 14,
-          18,
-          25,
-          Math.sin(t) * 0.3,
+          -58 - i * 24,
+          -28 + Math.sin(t) * 18,
+          16,
+          20,
+          Math.cos(t) * 0.5,
         );
       }
     }
-    this.line(-16, 26, -28, 43, P.ink, 8);
-    this.line(4, 26, 17, 39, P.ink, 8);
-    this.line(-28, 44, -14, 45, P.ink, 6);
-    this.line(17, 40, 30, 40, P.ink, 6);
-    this.rect(-28, -3, 17, 32, "#a38d76", P.ink);
-    c.fillStyle = P.coral;
-    c.beginPath();
-    c.roundRect(-20, -10, 42, 42, 12);
-    c.fill();
-    this.line(7, 2, 35, 15, "#b75e44", 9);
-    this.line(33, 14, 42, 8, "#e5b997", 7);
-    this.circle(-2, -27, 21, "#e7bb98", P.ink);
-    c.fillStyle = P.ink;
-    c.beginPath();
-    c.arc(-6, -35, 20, Math.PI, Math.PI * 2.05);
-    c.fill();
-    for (let i = 0; i < 4; i++)
-      this.line(
-        -20 + i * 9,
-        -44,
-        -22 + i * 9,
-        -52 - level * (i % 2 ? 16 : 7),
+    if (this.sprite.naturalWidth) c.drawImage(this.sprite, -70, -50, 134, 112);
+    else this.circle(0, 0, 18, P.red, P.ink);
+    if (level > 0.8) this.caption("!!", 49, -40, 24, "23px Anton", 24, P.red);
+    c.restore();
+  }
+  books(w, h) {
+    for (let y = 0, i = 0; y < h; i++) {
+      const bh = 20 + 6 * (i % 3);
+      const left = (i % 2) * 5;
+      this.rect(left, y, w - 6, bh, bookColors[i % bookColors.length], P.ink);
+      this.rect(left + 9, y, 5, bh, P.cream, P.ink);
+      this.rect(left + 24, y + bh / 2 - 3, w * 0.38, 6, P.cream);
+      this.rect(w - 26, y, 20, bh, this.dots);
+      y += bh;
+    }
+  }
+  colleagues(x, y) {
+    for (const side of [-1, 1]) {
+      const head = x + side * 22;
+      this.rect(head - 17, y + 14, 34, 32, side > 0 ? P.blue : P.red, P.ink);
+      this.circle(head, y + 5, 14, P.ink);
+      this.circle(
+        head - side * 3,
+        y + 8,
+        11,
+        side > 0 ? "#ed9e79" : P.paper,
         P.ink,
-        3,
       );
-    this.circle(-5, -28, 7, "#ffffff30", P.ink);
-    this.circle(11, -28, 7, "#ffffff30", P.ink);
-    this.line(2, -28, 4, -28, P.ink, 2);
-    this.circle(-4, -27, 1.8, P.ink);
-    this.circle(12, -27, 1.8, P.ink);
-    if (level > 0.8) this.circle(7, -13, 4, P.ink);
-    else this.line(3, -14, 11, -14 + (level < 0.2 ? 2 : -1), P.ink, 1.5);
-    this.rect(13, 7, 37, 24, "#54717a", P.ink);
-    this.line(10, 32, 53, 32, P.ink, 3);
-    this.circle(33, 19, 3, "#c9d5cf");
-    this.rect(-38, 4, 13, 16, P.paper, P.ink);
-    c.strokeStyle = P.ink;
-    c.lineWidth = 2;
+      this.circle(head - side * 7, y + 6, 1.7, P.ink);
+      this.line(head - side * 6, y + 12, head - side * 10, y + 10);
+    }
+    this.rect(x - 44, y + 38, 88, 6, P.green, P.ink);
+    if (this.cup.naturalWidth)
+      this.ctx.drawImage(this.cup, x - 15, y + 10, 30, 30);
+  }
+  pillar(o, y, h) {
+    const c = this.ctx,
+      {
+        x,
+        w,
+        def: { type },
+      } = o;
+    c.save();
+    c.translate(x, y);
+    this.rect(4, 3, w, h, P.ink);
+    this.rect(0, 0, w, h, pillar[type], P.ink);
     c.beginPath();
-    c.arc(-40, 12, 5, Math.PI / 2, Math.PI * 1.5);
-    c.stroke();
-    this.line(-34, 0, -31, -6 - level * 8, "#91a89a");
-    if (level > 0.85) {
-      this.circle(-30, -6, 2, P.coral);
-      this.circle(-41, -14, 2, P.coral);
+    c.rect(0, 0, w, h);
+    c.clip();
+    this.rect(0, 0, w, h, this.dots);
+    switch (type) {
+      case "books":
+        this.books(w, h);
+        break;
+      case "yarn":
+        for (let j = 0; j < 9; j++) {
+          c.strokeStyle = [P.red, P.green, P.ink][j % 3];
+          c.lineWidth = 4;
+          c.beginPath();
+          for (let k = 0; k <= h + 4; k += 4) {
+            const xx =
+              w / 2 +
+              Math.sin(k * 0.045 + j * 0.5 + this.elapsed * 0.3) *
+                (w / 2 - 4 - j * 3);
+            c.lineTo(xx, k);
+          }
+          c.stroke();
+        }
+        break;
+      case "coffee":
+        for (let yy = 20; yy < h; yy += 69) this.colleagues(w / 2, yy);
+        break;
+      case "abstract":
+        for (let yy = 0; yy < h; yy += w) {
+          for (let j = 0; j < 5; j++) {
+            const r = w * (0.46 - 0.09 * j);
+            this.rect(
+              w / 2 - r,
+              yy + w / 2 - r,
+              r * 2,
+              r * 2,
+              j % 2 ? P.yellow : P.blue,
+              P.ink,
+            );
+          }
+        }
+        break;
+      default:
+        for (let yy = 9, i = 0; yy < h; yy += 76, i++)
+          this.paper(13, yy, w - 26, 74, i % 2 ? 0.09 : -0.07, type === "form");
     }
     c.restore();
   }
   obstacle(o) {
-    const c = this.ctx,
-      top = o.center - o.gap / 2,
-      bottom = o.center + o.gap / 2;
-    const color =
-      o.def.type === "abstract"
-        ? "#9da99f"
-        : o.def.type === "yarn"
-          ? "#cca48c"
-          : "#c1cdbb";
-    for (const [y, h] of [
-      [-8, top + 8],
-      [bottom, C.worldHeight - bottom],
-    ]) {
-      this.rect(o.x + 5, y + 3, o.w, h, "#304d5712");
-      this.rect(o.x, y, o.w, h, color, P.muted);
-      c.save();
-      c.beginPath();
-      c.rect(o.x, y, o.w, h);
-      c.clip();
-      if (o.def.type === "books") this.books(o.x + 3, y + 3, o.w - 6, h - 6);
-      else if (o.def.type === "yarn") {
-        c.save();
-        c.beginPath();
-        c.rect(o.x, y, o.w, h);
-        c.clip();
-        c.strokeStyle = "#926b58";
-        c.lineWidth = 2;
-        for (let j = 0; j < 9; j++) {
-          c.beginPath();
-          for (let k = 0; k <= h; k += 4) {
-            const xx =
-              o.x +
-              o.w / 2 +
-              Math.sin(k * 0.045 + j * 0.5 + this.elapsed * 0.3) *
-                (o.w / 2 - 10 - j * 2);
-            k ? c.lineTo(xx, y + k) : c.moveTo(xx, y + k);
-          }
-          c.stroke();
-        }
-        this.line(o.x + 12, y + 20, o.x + o.w - 10, y + h - 10, P.paper, 3);
-        c.restore();
-      } else if (o.def.type === "coffee") {
-        for (let yy = y + 18; yy < y + h - 30; yy += 57) {
-          this.circle(o.x + 30, yy + 8, 13, "#d6ae8c", P.muted);
-          this.circle(o.x + 76, yy + 10, 13, "#c7a581", P.muted);
-          this.rect(o.x + 14, yy + 22, 34, 26, "#8ca18e");
-          this.rect(o.x + 62, yy + 24, 34, 24, "#ab8c79");
-          this.rect(o.x + 49, yy + 26, 12, 14, P.paper);
-        }
-      } else {
-        for (let yy = y + 15; yy < y + h - 50; yy += 90)
-          this.paper(o.x + 13, yy, o.w - 27, 70, ((yy % 3) - 1) * 0.02);
-        if (o.def.type === "abstract") {
-          c.strokeStyle = P.ink;
-          c.lineWidth = 2;
-          c.strokeRect(o.x + 14, y + 14, o.w - 28, Math.max(20, h - 28));
-        }
-      }
-      c.restore();
-    }
-    // Labels stay inside the collision bodies; the flying gap stays uncluttered.
-    const labelY = top > 83 ? top - 67 : bottom + 12;
-    this.rect(o.x - 17, labelY, o.w + 34, 55, P.paper, P.muted);
-    this.wrap(o.def.title, o.x + o.w / 2, labelY + 22, o.w + 22, 12, 16);
-    if (top > 128) {
-      this.text(
-        "ÄRENDE " + String(o.def.id.length * 17).padStart(3, "0"),
-        o.x + o.w / 2,
-        labelY - 12,
-        8,
-        P.ink,
-        "monospace",
-        "center",
+    const top = o.center - o.gap / 2,
+      bottom = o.center + o.gap / 2,
+      x = o.x + o.w / 2;
+    this.pillar(o, -8, top + 8);
+    this.pillar(o, bottom, C.worldHeight - bottom);
+    // Keep the entire label on the taller side, clear of the flight path.
+    const above = top > C.worldHeight - bottom,
+      sign = above ? -1 : 1;
+    const edge = above ? top : bottom;
+    const labelY = edge + sign * 39;
+    this.rect(o.x - 14, labelY - 23, o.w + 34, 54, P.ink);
+    this.rect(o.x - 17, labelY - 27, o.w + 34, 54, P.cream, P.ink);
+    this.caption(
+      o.def.title.toUpperCase(),
+      x,
+      labelY + 1,
+      o.w + 21,
+      "17px Anton",
+      19,
+    );
+    const msgY = edge + sign * 105;
+    if (msgY > 33 && msgY < C.worldHeight - 34) {
+      this.rect(o.x + 5, msgY - 28, o.w - 10, 56, P.yellow, P.ink);
+      this.caption(
+        o.def.message,
+        x,
+        msgY + 1,
+        o.w - 18,
+        '800 11px "DM Sans"',
+        12,
       );
     }
-    const messageY = bottom + (top > 83 ? 16 : 80);
-    if (messageY + 64 < C.worldHeight - 15) {
-      this.rect(o.x + 8, messageY, o.w - 16, 64, "#efead6");
-      this.wrap(o.def.message, o.x + o.w / 2, messageY + 19, o.w - 25, 9, 13);
-    }
-    this.line(o.x, top, o.x + o.w, top, P.ink, 3);
-    this.line(o.x, bottom, o.x + o.w, bottom, P.ink, 3);
+    this.line(o.x, top, o.x + o.w, top, P.ink, 4);
+    this.line(o.x, bottom, o.x + o.w, bottom, P.ink, 4);
     if (o.guided && !o.passed) {
-      const up = o.center === C.guidedHigh;
-      const x = o.x + o.w / 2;
-      const y = up ? bottom - 30 : top + 30;
-      this.circle(x, y, 18, P.ink);
-      const sign = up ? -1 : 1;
-      this.line(x, y - sign * 9, x, y + sign * 9, P.paper, 2.5);
-      for (const dx of [-8, 8])
-        this.line(x + dx, y, x, y + sign * 9, P.paper, 2.5);
+      const up = o.center === C.guidedHigh,
+        y = up ? bottom - 32 : top + 32;
+      const dir = up ? -1 : 1;
+      this.circle(x + 2, y + 3, 19, P.ink);
+      this.circle(x, y, 19, P.yellow, P.ink);
+      this.line(x, y - dir * 10, x, y + dir * 9, P.ink, 4);
+      for (const dx of [-9, 9]) this.line(x + dx, y, x, y + dir * 10, P.ink, 4);
     }
   }
   bonus(b) {
-    const y = b.y + (this.reduced ? 0 : Math.sin(this.elapsed * 2) * 4);
-    this.circle(b.x, y, 25, "#fbf6d7", "#b6a56e");
-    if (b.def.icon === "cup") {
-      this.rect(b.x - 8, y - 8, 15, 18, P.paper, P.ink);
-      this.circle(b.x + 10, y, 5, P.paper, P.ink);
-      this.line(b.x - 10, y + 12, b.x + 12, y + 12, P.ink, 2);
-    } else
-      this.text(
-        b.def.icon === "star" ? "✦" : "✓",
-        b.x,
-        y + 7,
-        25,
-        P.green,
-        "Georgia",
-        "center",
-      );
-    this.text(b.def.title, b.x, y + 42, 10, P.ink, "Arial", "center");
+    const y = b.y + Math.sin(this.elapsed * 2) * 4;
+    this.circle(b.x + 3, y + 3, 25, P.green);
+    this.circle(b.x, y, 25, P.cream, P.ink);
+    if (b.def.icon === "cup" && this.cup.naturalWidth) {
+      this.ctx.drawImage(this.cup, b.x - 21, y - 21, 42, 42);
+    } else if (b.def.icon === "star") {
+      this.caption("✦", b.x, y + 2, 38, "36px serif", 36, P.red);
+    } else {
+      this.line(b.x - 11, y, b.x - 3, y + 9, P.green, 5);
+      this.line(b.x - 4, y + 9, b.x + 12, y - 10, P.green, 5);
+    }
+    this.caption(b.def.title, b.x, y + 45, 136);
   }
   draw(state, level, dt) {
-    this.elapsed += dt;
+    if (state === "START" || !this.scale) return;
+    if (!this.reduced && !["PAUSED", "GAME_OVER"].includes(state))
+      this.elapsed += dt;
     const c = this.ctx;
     c.setTransform(this.dpr * this.scale, 0, 0, this.dpr * this.scale, 0, 0);
     const g = this.game;
     const active = ["PLAYING", "PAUSED", "GAME_OVER"].includes(state);
-    const distance = active ? g.distance : this.reduced ? 0 : this.elapsed * 12;
-    this.background(distance);
+    this.background(this.reduced ? 0 : active ? g.distance : this.elapsed * 12);
     if (active) {
       g.obstacles.forEach((o) => this.obstacle(o));
       g.bonuses.forEach((b) => this.bonus(b));
       if (g.flow) {
-        this.circle(g.player.x, g.player.y, 53, "#fdf6c360", "#b7ac72");
-        this.text(
+        this.circle(g.player.x, g.player.y, 58, "#ffca2560", P.green);
+        this.caption(
           "FLYT · " + Math.ceil(g.flow) + " s",
           g.player.x,
-          g.player.y - 64,
-          10,
-          P.ink,
-          "monospace",
-          "center",
+          g.player.y < 80 ? g.player.y + 68 : g.player.y - 68,
+          100,
         );
       }
       if (g.slow)
-        this.text(
+        this.caption(
           "ANDRUM · " + Math.ceil(g.slow) + " s",
           this.width / 2,
           40,
-          11,
-          P.ink,
-          "monospace",
-          "center",
+          130,
         );
       this.researcher(g.player.x, g.player.y, level);
-    } else {
-      const mobile = this.narrow.matches,
-        x = mobile
-          ? this.width * 0.56
-          : this.width * (this.width < 850 ? 0.84 : 0.76),
-        y =
-          state === "READY"
-            ? mobile
-              ? 65 + (g.player.y - 60) * 0.23
-              : g.player.y
-            : mobile
-              ? 73
-              : 242 + (this.reduced ? 0 : Math.sin(this.elapsed * 1.5) * 10);
-      this.researcher(
-        x,
-        y,
-        state === "READY" ? level : 0.55,
-        mobile ? 0.95 : 1.55,
-      );
-      if (!mobile) {
-        this.paper(x + 80, y - 125, 43, 55, 0.17);
-        this.text(
-          "(arbete pågår)",
-          x,
-          y + 103,
-          12,
-          P.muted,
-          "monospace",
-          "center",
-        );
-        this.text(
-          "FIG. 1 — DOKTORAND I FÄLT",
-          x,
-          424,
-          9,
-          P.muted,
-          "monospace",
-          "center",
-        );
-        this.line(x - 78, 437, x + 78, 437, P.line);
-      }
+    } else if (state === "READY") {
+      const mobile = this.narrow.matches;
+      const x = this.width * (mobile ? 0.53 : 0.76);
+      const y = mobile ? 54 + (g.player.y - 90) * 0.22 : g.player.y;
+      this.researcher(x, y, level, mobile ? 0.85 : 1.55);
     }
   }
 }

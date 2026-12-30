@@ -32,7 +32,7 @@ const panels = {
 const game = new Game(event),
   renderer = new Renderer($("game"), game);
 $("voice-status").style.setProperty("--hover", `${HOVER * 100}%`);
-const shortScore = matchMedia("(max-width: 660px)");
+const shortScore = matchMedia("(max-width: 700px)");
 shortScore.addEventListener("change", updateScore);
 function announce(text, seconds = 4) {
   $("announcement").textContent = text;
@@ -42,7 +42,7 @@ function announce(text, seconds = 4) {
 function updateScore() {
   $("score").textContent =
     (shortScore.matches ? "" : "Avhandlingsframsteg: ") + game.score + " %";
-  $("record").textContent = `PERSONBÄSTA ${settings.best(game.score)} %`;
+  $("record").textContent = `Personbästa ${settings.best(game.score)} %`;
 }
 function updateChapter() {
   const voice = settings.value.controlMode === "microphone";
@@ -122,6 +122,7 @@ function audioScene() {
 function transition(next) {
   state = next;
   held = false;
+  document.body.dataset.screen = next;
   document.body.classList.toggle(
     "playing",
     ["PLAYING", "PAUSED", "GAME_OVER"].includes(next) ||
@@ -131,7 +132,7 @@ function transition(next) {
     $(`${id}-panel`).hidden = s !== next;
   $("overlay").hidden = next === "PLAYING";
   $("pause").hidden = next !== "PLAYING";
-  $("header-settings").disabled =
+  $("start-settings").disabled =
     next === "MICROPHONE_PERMISSION" || next === "SETTINGS";
   $("record").hidden = document.body.classList.contains("playing");
   $("score").hidden = !$("record").hidden;
@@ -230,9 +231,8 @@ function setMicBusy(busy) {
     "start-mic",
   ])
     $(id).disabled = busy;
-  $("start-settings").disabled = busy;
   if (state === "START") {
-    $("header-settings").disabled = busy;
+    $("start-settings").disabled = busy;
     $("preview-mic").textContent = busy
       ? "Avbryt"
       : mic.active
@@ -327,7 +327,7 @@ function updateActiveMic() {
     .forEach((el) => (el.textContent = `Aktiv mikrofon: ${mic.name}`));
   $("preview-mic").textContent = mic.active ? "Avsluta test" : "Testa mikrofon";
   $("start-status").textContent = mic.active
-    ? "Test pågår. Prova att prata."
+    ? `Aktiv mikrofon: ${mic.name}. Prova att prata.`
     : mic.devices?.some((d) => d.label)
       ? "10 sekunders uppvärmning ingår."
       : "Testa mikrofonen för att se enhetsnamnen.";
@@ -356,6 +356,10 @@ function syncSettings() {
     $(`${key}-volume`).value = s[key + "Volume"];
     $(`${key}-volume-value`).textContent =
       Math.round(s[key + "Volume"] * 100) + " %";
+  }
+  for (const slider of document.querySelectorAll('input[type="range"]')) {
+    const fraction = (slider.value - slider.min) / (slider.max - slider.min);
+    slider.style.setProperty("--position", `${100 * fraction}%`);
   }
   $("control-mode").value = s.controlMode;
   $("mode-label").textContent =
@@ -422,7 +426,6 @@ async function home() {
   transition("START");
 }
 for (const id of [
-  "header-settings",
   "start-settings",
   "pause-settings",
   "ready-settings",
