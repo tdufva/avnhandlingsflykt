@@ -39,13 +39,35 @@
       <section id="game-shell" class="game-shell" aria-label="Avhandlingsflykt">
         <div class="game-toolbar">
           <div class="course">
-            <span class="live-dot"></span
-            ><span id="chapter">INSTITUTIONEN FÖR NÄSTAN FÄRDIGA STUDIER</span>
+            <span class="live-dot"></span><span id="chapter"></span>
           </div>
           <div class="toolbar-right">
-            <span id="score">Avhandlingsframsteg: 0 %</span
+            <span class="record" id="record">PERSONBÄSTA 0 %</span>
+            <span id="score" hidden>Avhandlingsframsteg: 0 %</span
             ><button id="pause" class="text-button" hidden>Pausa Ⅱ</button>
           </div>
+        </div>
+        <div class="voice-status" id="voice-status" hidden>
+          <div class="meter-heading">
+            <span id="mode-label">DIN RÖST</span>
+            <span id="level-label"></span>
+          </div>
+          <div class="meter-scale">
+            <div
+              class="flight-meter"
+              role="meter"
+              aria-label="Mikrofonnivå"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+            >
+              <i id="live-meter"></i>
+            </div>
+            <div class="meter-legend" aria-hidden="true">
+              <span>↓ Sjunk</span><span>→ Sväva</span><span>↑ Stig</span>
+            </div>
+          </div>
+          <span id="level-percent" aria-hidden="true">0 %</span>
         </div>
         <div class="stage" id="stage">
           <canvas
@@ -64,14 +86,34 @@
               <div class="stamp">
                 ETISKT TVEKSAMT<br />VETENSKAPLIGT OGRUNDAT
               </div>
-              <div class="eyebrow">
-                EN LITEN STUDIE I ATT HÅLLA SIG OVANFÖR YTAN
-              </div>
               <h2>Din röst är<br />din <em>lyftkraft.</em></h2>
               <p>
                 Prata högre för att stiga. Var tyst för att sjunka.<br />Försök
                 undvika akademins vanligaste hinder.
               </p>
+              <div class="start-input">
+                <label for="start-microphone">Mikrofon</label>
+                <button id="preview-mic" class="text-button">
+                  Testa mikrofon
+                </button>
+                <select id="start-microphone">
+                  <option value="">Standardmikrofon</option>
+                </select>
+                <label for="start-sensitivity"
+                  >Mikrofonkänslighet
+                  <output
+                    id="start-sensitivity-value"
+                    for="start-sensitivity"
+                  ></output>
+                </label>
+                <input
+                  id="start-sensitivity"
+                  type="range"
+                  min="0.4"
+                  max="2.5"
+                  step="0.05"
+                />
+              </div>
               <div class="actions">
                 <button id="start-mic" class="primary">
                   Starta med mikrofon <span aria-hidden="true">↗</span></button
@@ -80,7 +122,8 @@
                 </button>
               </div>
               <div class="start-bottom">
-                <span>Ingen disputation krävs.</span
+                <span id="start-status" role="status"
+                  >10 sekunders uppvärmning ingår.</span
                 ><button id="start-settings" class="text-button">
                   Inställningar
                 </button>
@@ -119,8 +162,8 @@
               <h2>Redo för <em>akademin?</em></h2>
               <p id="ready-instruction"></p>
               <p class="small">
-                Prova att hålla doktoranden i luften till höger. Inga deadlines.
-                Än.
+                Prova här. Du får sedan tio sekunders uppvärmning utan risk att
+                krascha.
               </p>
               <button id="begin" class="primary">Börja avhandlingen ↗</button
               ><button id="ready-settings" class="text-button">
@@ -245,23 +288,6 @@
               <p id="settings-status" class="small" role="status"></p>
             </section>
           </div>
-        </div>
-        <div class="game-footer">
-          <div class="voice-status">
-            <span id="mode-label">DIN RÖST</span>
-            <div
-              class="mini-meter"
-              role="meter"
-              aria-label="Mikrofonnivå"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              aria-valuenow="0"
-            >
-              <i id="live-meter"></i><b></b>
-            </div>
-            <span id="level-label">Tyst → sjunk · Högre → stig</span>
-          </div>
-          <span class="record" id="record">PERSONBÄSTA 0 %</span>
         </div>
       </section>
       <section class="field-notes" aria-label="Så fungerar det">

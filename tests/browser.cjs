@@ -39,6 +39,9 @@ const base = process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
   await page.keyboard.up("Space");
   await page.keyboard.press("Escape");
   assert(await page.locator("#pause-panel").isVisible());
+  await page.keyboard.press("Escape");
+  assert(await page.locator("#pause").isVisible());
+  await page.click("#pause");
   await page.click("#pause-settings");
   await page.selectOption("#music-enabled", "false");
   await page.selectOption("#effects-enabled", "false");
@@ -46,10 +49,11 @@ const base = process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
   await page.locator("#sensitivity").dispatchEvent("input");
   await page.click("#settings-close");
   await page.click("#resume");
-  await page.waitForSelector("#over-panel:not([hidden])", { timeout: 5000 });
+  await page.waitForSelector("#over-panel:not([hidden])", { timeout: 18000 });
   await page.click("#restart");
   await page.waitForTimeout(100);
   assert(await page.locator("#overlay").isHidden());
+  assert.match(await page.textContent("#chapter"), /10 s kvar/);
   await page.click("#pause");
   await page.click("#pause-home");
   await page.reload();
@@ -63,9 +67,58 @@ const base = process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
     fullPage: true,
   });
   console.log(
-    "PASS keyboard, pause/resume, boundary collision, restart, settings persistence, audio toggles, desktop layout",
+    "PASS keyboard, pause/resume, missed gate, restart, settings persistence, audio toggles, desktop layout",
   );
   // Deterministic physics tests use the same production modules, without test hooks in the app.
+  await page.evaluate(async () => {
+    const { Game } = await import("./game.js");
+    for (const width of [250, 1100, 1700]) {
+      for (const start of [0, 1]) {
+        const game = new Game();
+        game.resize(width);
+        const transitions = [];
+        let last = "warmup";
+        let input = start;
+        let changed = 0;
+        let rotated = false;
+        for (let frame = 0; frame < 60 * 38 && game.alive; frame++) {
+          if (last !== game.stage) {
+            last = game.stage;
+            changed = game.time;
+            transitions.push(last);
+            if (transitions.length === 1 && Math.abs(changed - 10) > 0.02)
+              throw Error("The ten-second warmup changed duration");
+          }
+          if (last === "mixed") break;
+          if (game.time > 12.8 && !rotated) {
+            const distance = () => game.obstacles[0].x - game.player.x;
+            const before = distance();
+            game.resize(width === 250 ? 1700 : 250);
+            if (Math.abs(before - distance()) > 0.01)
+              throw Error("Gate jumped on resize");
+            rotated = true;
+          }
+          // Wait half a second before following each cue.
+          if (last !== "warmup" && game.time - changed > 0.5)
+            input = last === "high" ? 0.85 : 0;
+          game.update(1 / 60, input);
+        }
+        if (
+          transitions.join() !== "high,low,high,low,high,low,mixed" ||
+          game.passed !== 6
+        )
+          throw Error("Inconsistent opening at width " + width);
+        game.reset();
+        for (let frame = 0; frame < 60 * 15 && game.alive; frame++)
+          game.update(1 / 60, 0.42);
+        if (game.alive || Math.abs(game.time - 13) > 0.02)
+          throw Error("Level flight should miss the first high gate at 13 s");
+      }
+    }
+  });
+  console.log(
+    "PASS safe warmup, timed crossings, input changes and mid-flight rotation",
+  );
   const physics = await page.evaluate(async () => {
     const random = Math.random;
     let seed = 8462;
@@ -263,15 +316,88 @@ const base = process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
   const mp = await micContext.newPage();
   mp.on("pageerror", (e) => errors.push(e.message));
   await mp.goto(base);
+  await mp.selectOption("#start-microphone", "mic-b");
+  await mp.locator("#start-sensitivity").fill("1.5");
+  assert.equal(await mp.evaluate(() => window.__requests.length), 0);
+  await mp.reload();
+  await mp.waitForSelector('#start-microphone option[value="mic-b"]', {
+    state: "attached",
+  });
+  assert.equal(await mp.inputValue("#start-microphone"), "mic-b");
+  assert.equal(await mp.inputValue("#start-sensitivity"), "1.5");
+  await mp.click("#preview-mic");
+  await mp.waitForSelector("#voice-status:not([hidden])");
+  assert.equal(
+    await mp.evaluate(() => window.__requests[0].audio.deviceId.exact),
+    "mic-b",
+  );
+  await mp.evaluate(() => window.__setVolume(0.03));
+  const meter = mp.locator(".flight-meter");
+  await mp.waitForFunction(
+    () => Number(document.querySelector(".flight-meter").ariaValueNow) > 31,
+  );
+  await mp.locator("#start-sensitivity").fill("0.5");
+  await mp.waitForFunction(
+    () => Number(document.querySelector(".flight-meter").ariaValueNow) < 16,
+  );
+  assert.equal(await mp.inputValue("#sensitivity"), "0.5");
+  await mp.locator("#start-sensitivity").fill("1");
+  await mp.selectOption("#start-microphone", "mic-a");
+  await mp.waitForFunction(
+    () => !document.querySelector("#start-mic").disabled,
+  );
+  assert.equal(
+    await mp.evaluate(() => window.__streams[0].stream.active),
+    false,
+  );
+  assert.equal(await mp.inputValue("#microphone"), "mic-a");
   await mp.click("#start-mic");
   await mp.waitForSelector("#calibration-panel:not([hidden])");
+  assert.equal(await mp.evaluate(() => window.__requests.length), 2);
+  console.log(
+    "PASS start menu, device persistence, sensitivity response, preview and stream reuse",
+  );
   for (const volume of [0.001, 0.045, 0.16]) {
     await mp.evaluate((v) => window.__setVolume(v), volume);
     await mp.click("#calibration-next");
-    await mp.waitForTimeout(2800);
+    await mp.waitForFunction(
+      () =>
+        document.querySelector("#calibration-panel").hidden ||
+        !document.querySelector("#calibration-next").disabled,
+    );
   }
   assert(await mp.locator("#ready-panel").isVisible());
-  await mp.click("#ready-settings");
+  await mp.evaluate(() => window.__setVolume(0.001));
+  await mp.click("#begin");
+  assert.match(await mp.textContent("#chapter"), /Uppvärmning/);
+  const track = await meter.boundingBox();
+  assert(track.width > 700 && track.height >= 20);
+  assert(track.y + track.height <= (await mp.locator("#game").boundingBox()).y);
+  // Follow the displayed instructions through the real analyser and game loop.
+  for (const round of [1, 2, 3]) {
+    for (const [cue, volume] of [
+      ["Prata högt", 0.16],
+      ["Var tyst", 0.001],
+    ]) {
+      await mp.getByText(`${cue} · ${round}/3`).waitFor({ timeout: 15000 });
+      await mp.evaluate((v) => window.__setVolume(v), volume);
+      if (round === 1) {
+        await mp.waitForTimeout(2400);
+        const level = Number(await meter.getAttribute("aria-valuenow"));
+        assert(volume > 0.1 ? level > 70 : level < 15);
+        await mp.screenshot({
+          path: path.join(__dirname, volume > 0.1 ? "high.png" : "low.png"),
+        });
+      }
+    }
+  }
+  await mp.getByText(/Fri flygning/).waitFor({ timeout: 7000 });
+  await mp.click("#pause");
+  assert.match(await mp.textContent("#score"), /12 %/);
+  console.log(
+    "PASS ten-second warmup, three loud/quiet pairs through Web Audio and free flight",
+  );
+  await mp.click("#pause-settings");
   await mp.selectOption("#microphone", "mic-b");
   await mp.waitForFunction(
     () => document.querySelector("#test-mic").disabled === false,
@@ -282,7 +408,7 @@ const base = process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
   );
   assert.equal(
     await mp.evaluate(
-      () => window.__streams[0].stream.getAudioTracks()[0].readyState,
+      () => window.__streams[1].stream.getAudioTracks()[0].readyState,
     ),
     "ended",
   );
@@ -324,13 +450,11 @@ const base = process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
   );
   assert.equal(
     await mp.evaluate(
-      () => window.__streams[1].stream.getAudioTracks()[0].readyState,
+      () => window.__streams[2].stream.getAudioTracks()[0].readyState,
     ),
     "ended",
   );
   await mp.click("#settings-close");
-  await mp.click("#begin");
-  await mp.click("#pause");
   await mp.click("#pause-home");
   console.log(
     "PASS calibration, live meter, multiple input selection, old-stream cleanup, hotplug/disconnect, no microphone-to-speaker connection",
@@ -392,7 +516,7 @@ const base = process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
   });
   await mobile.waitForTimeout(300);
   assert.equal(
-    await mobile.locator(".mini-meter").getAttribute("aria-valuenow"),
+    await mobile.locator(".flight-meter").getAttribute("aria-valuenow"),
     "85",
   );
   await client.send("Input.dispatchTouchEvent", {
@@ -401,7 +525,7 @@ const base = process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
   });
   await mobile.waitForTimeout(100);
   assert.equal(
-    await mobile.locator(".mini-meter").getAttribute("aria-valuenow"),
+    await mobile.locator(".flight-meter").getAttribute("aria-valuenow"),
     "0",
   );
   await mobile.screenshot({

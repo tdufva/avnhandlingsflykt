@@ -3,7 +3,7 @@ import { Microphone } from "./microphone.js";
 import { AudioEngine } from "./audio.js";
 import { Game } from "./game.js";
 import { Renderer } from "./renderer.js";
-import { CONFIG, clamp } from "./config.js";
+import { CONFIG, HOVER, clamp } from "./config.js";
 import { ENDINGS } from "./obstacles.js";
 const $ = (id) => document.getElementById(id);
 const settings = new Settings(),
@@ -31,17 +31,50 @@ const panels = {
 };
 const game = new Game(event),
   renderer = new Renderer($("game"), game);
+$("voice-status").style.setProperty("--hover", `${HOVER * 100}%`);
+const shortScore = matchMedia("(max-width: 660px)");
+shortScore.addEventListener("change", updateScore);
 function announce(text, seconds = 4) {
   $("announcement").textContent = text;
   $("announcement").classList.add("visible");
   noticeUntil = performance.now() + seconds * 1000;
 }
 function updateScore() {
-  $("score").textContent = `Avhandlingsframsteg: ${game.score} %`;
+  $("score").textContent =
+    (shortScore.matches ? "" : "Avhandlingsframsteg: ") + game.score + " %";
   $("record").textContent = `PERSONBÄSTA ${settings.best(game.score)} %`;
 }
+function updateChapter() {
+  const voice = settings.value.controlMode === "microphone";
+  const stage = state === "PLAYING" ? game.stage : "";
+  const target = voice && (stage === "high" || stage === "low") ? stage : "";
+  const bar = $("voice-status");
+  if (bar.dataset.target !== target) bar.dataset.target = target;
+  let text = "INSTITUTIONEN FÖR NÄSTAN FÄRDIGA STUDIER";
+  if (state === "PLAYING") {
+    const round = `${Math.floor(game.passed / 2) + 1}/${CONFIG.guidedPairs}`;
+    switch (stage) {
+      case "warmup":
+        text = `Uppvärmning · ${Math.ceil(CONFIG.warmupSeconds - game.time)} s kvar`;
+        break;
+      case "high":
+        text = `↑ Flyg högt · ${voice ? "Prata högt" : "Håll inne"} · ${round}`;
+        break;
+      case "low":
+        text = `↓ Flyg lågt · ${voice ? "Var tyst" : "Släpp"} · ${round}`;
+        break;
+      case "mixed":
+        text =
+          game.time - game.mixedStart < 3
+            ? "↑ Till mitten · Fri flygning"
+            : "Fri flygning · Sikta på luckorna";
+    }
+  } else if (state === "PAUSED") text = "Paus";
+  else if (state === "GAME_OVER") text = "Studien avbruten";
+  if ($("chapter").textContent !== text) $("chapter").textContent = text;
+}
 function event(type, data) {
-  if (type === "score") updateScore();
+  if (["pass", "bonus", "revision"].includes(type)) updateScore();
   if (type === "pass") audio.effect("pass");
   if (type === "obstacle") audio.effect(data.sound);
   if (type === "bonus") {
@@ -98,15 +131,19 @@ function transition(next) {
     $(`${id}-panel`).hidden = s !== next;
   $("overlay").hidden = next === "PLAYING";
   $("pause").hidden = next !== "PLAYING";
-  $("header-settings").disabled = next === "MICROPHONE_PERMISSION";
-  $("chapter").textContent =
-    next === "PLAYING"
-      ? "FÄLTARBETE PÅGÅR · UNDVIK HINDREN"
-      : "INSTITUTIONEN FÖR NÄSTAN FÄRDIGA STUDIER";
+  $("header-settings").disabled =
+    next === "MICROPHONE_PERMISSION" || next === "SETTINGS";
+  $("record").hidden = document.body.classList.contains("playing");
+  $("score").hidden = !$("record").hidden;
+  updateChapter();
+  updateMeterVisibility();
   audioScene();
   requestAnimationFrame(() => {
     renderer.resize();
     const panel = panels[next] && $(`${panels[next]}-panel`);
+    if (["PLAYING", "READY", "CALIBRATION"].includes(next))
+      $("game-shell").scrollIntoView({ block: "nearest" });
+    if (next === "START") return;
     if (panel && next !== "READY")
       panel
         .querySelector("button:not([disabled])")
@@ -125,6 +162,8 @@ function fallback(message) {
   $("settings-status").textContent =
     message ||
     "Mikrofonen kunde inte startas. Tangentbord / touch är nu aktiverat.";
+  if (state === "START")
+    $("start-status").textContent = "Ingen mikrofon. Du kan spela utan.";
 }
 async function connectMicrophone({
   calibrate = true,
@@ -133,15 +172,34 @@ async function connectMicrophone({
   const id = ++requestId;
   const origin = state;
   setMicBusy(true);
-  if (origin !== "SETTINGS") transition("MICROPHONE_PERMISSION");
+  const preview = origin === "START" && !calibrate;
+  if (preview)
+    $("start-status").textContent = "Tillåt mikrofonen i webbläsaren.";
+  else if (origin !== "SETTINGS") transition("MICROPHONE_PERMISSION");
   try {
     await audio.unlock();
     if (id !== requestId) return;
-    const started = await mic.start(deviceId);
+    let started;
+    try {
+      started = await mic.start(deviceId);
+    } catch (error) {
+      if (
+        id !== requestId ||
+        !deviceId ||
+        !["NotFoundError", "OverconstrainedError"].includes(error.name)
+      )
+        throw error;
+      settings.set("deviceId", "");
+      started = await mic.start();
+      if (started)
+        announce("Den valda mikrofonen saknas. Standardmikrofonen används.");
+    }
     if (id !== requestId || !started) return;
     settings.set("deviceId", mic.deviceId);
     settings.set("controlMode", "microphone");
     syncSettings();
+    devicesChanged();
+    if (preview) $("game-shell").scrollIntoView({ block: "nearest" });
     if (calibrate) startCalibration();
     else {
       $("settings-status").textContent =
@@ -158,14 +216,29 @@ async function connectMicrophone({
           ? "Mikrofonen hittades inte. Välj en annan i Inställningar, eller spela med tangentbord / touch."
           : "Mikrofonen kunde inte startas. Kontrollera webbläsarens behörighet och att ingen annan app använder den.",
     );
-    if (origin !== "SETTINGS") ready();
+    if (origin !== "SETTINGS" && !preview) ready();
   } finally {
     if (id === requestId) setMicBusy(false);
   }
 }
 function setMicBusy(busy) {
-  for (const id of ["test-mic", "microphone", "recalibrate"])
+  for (const id of [
+    "test-mic",
+    "microphone",
+    "recalibrate",
+    "start-microphone",
+    "start-mic",
+  ])
     $(id).disabled = busy;
+  $("start-settings").disabled = busy;
+  if (state === "START") {
+    $("header-settings").disabled = busy;
+    $("preview-mic").textContent = busy
+      ? "Avbryt"
+      : mic.active
+        ? "Avsluta test"
+        : "Testa mikrofon";
+  }
 }
 function ready() {
   game.reset();
@@ -224,27 +297,41 @@ function sampleCalibration(dt) {
   }
 }
 function devicesChanged() {
-  const select = $("microphone");
-  select.replaceChildren();
-  const option = document.createElement("option");
-  option.value = "";
-  option.textContent = "Standardmikrofon";
-  select.append(option);
-  (mic.devices || []).forEach((device, i) => {
-    const option = document.createElement("option");
-    option.value = device.deviceId;
-    option.textContent =
-      device.label || `Mikrofon ${i + 1} (tillåt åtkomst för namn)`;
-    select.append(option);
-  });
-  select.value = mic.active ? mic.deviceId : settings.value.deviceId;
-  if (select.selectedIndex < 0) select.value = "";
+  const inputs = (mic.devices ?? []).filter((device) => device.deviceId);
+  for (const select of [$("microphone"), $("start-microphone")]) {
+    select.replaceChildren(new Option("Standardmikrofon", ""));
+    inputs.forEach((device, i) => {
+      select.add(
+        new Option(device.label || `Mikrofon ${i + 1}`, device.deviceId),
+      );
+    });
+    select.value = mic.active ? mic.deviceId : settings.value.deviceId;
+    if (select.selectedIndex < 0) select.value = "";
+  }
+  if (
+    !mic.active &&
+    inputs.some((d) => d.label) &&
+    $("start-microphone").value !== settings.value.deviceId
+  )
+    settings.set("deviceId", "");
   updateActiveMic();
+}
+function updateMeterVisibility() {
+  $("voice-status").hidden =
+    !(state === "START" && mic.active) &&
+    !["PLAYING", "PAUSED", "READY"].includes(state);
 }
 function updateActiveMic() {
   document
     .querySelectorAll(".active-mic")
     .forEach((el) => (el.textContent = `Aktiv mikrofon: ${mic.name}`));
+  $("preview-mic").textContent = mic.active ? "Avsluta test" : "Testa mikrofon";
+  $("start-status").textContent = mic.active
+    ? "Test pågår. Prova att prata."
+    : mic.devices?.some((d) => d.label)
+      ? "10 sekunders uppvärmning ingår."
+      : "Testa mikrofonen för att se enhetsnamnen.";
+  updateMeterVisibility();
   audioScene();
 }
 mic.addEventListener("devices", devicesChanged);
@@ -259,8 +346,11 @@ mic.addEventListener("disconnected", () => {
 });
 function syncSettings() {
   const s = settings.value;
-  $("sensitivity").value = s.sensitivity;
-  $("sensitivity-value").textContent = s.sensitivity.toFixed(2) + "×";
+  const gain = s.sensitivity.toFixed(2).replace(".", ",") + "×";
+  for (const id of ["sensitivity", "start-sensitivity"]) {
+    $(id).value = s.sensitivity;
+    $(id + "-value").textContent = gain;
+  }
   for (const key of ["music", "effects"]) {
     $(`${key}-enabled`).value = String(s[key + "Enabled"]);
     $(`${key}-volume`).value = s[key + "Volume"];
@@ -271,9 +361,11 @@ function syncSettings() {
   $("mode-label").textContent =
     s.controlMode === "microphone" ? "DIN RÖST" : "TANGENTBORD / TOUCH";
   $("level-label").textContent =
-    s.controlMode === "microphone"
-      ? "Tyst → sjunk · Högre → stig"
-      : "Håll → stig · Släpp → sjunk";
+    s.controlMode === "microphone" ? "Känslighet " + gain : "Håll för lyft";
+  $("live-meter").parentElement.setAttribute(
+    "aria-label",
+    s.controlMode === "microphone" ? "Mikrofonnivå" : "Lyftkraft",
+  );
   $("start-mic").classList.toggle("primary", s.controlMode === "microphone");
   $("start-mic").classList.toggle("secondary", s.controlMode !== "microphone");
   $("start-keyboard").classList.toggle("primary", s.controlMode === "keyboard");
@@ -338,12 +430,32 @@ for (const id of [
 ])
   $(id).addEventListener("click", openSettings);
 $("settings-close").addEventListener("click", closeSettings);
-$("start-mic").addEventListener("click", () => connectMicrophone());
+$("start-microphone").addEventListener("change", (e) => {
+  if (mic.active)
+    connectMicrophone({ calibrate: false, deviceId: e.target.value });
+  else {
+    settings.set("deviceId", e.target.value);
+    $("microphone").value = e.target.value;
+  }
+});
+$("preview-mic").addEventListener("click", () => {
+  if (mic.active || $("start-mic").disabled) {
+    ++requestId;
+    mic.stop();
+    setMicBusy(false);
+    devicesChanged();
+  } else connectMicrophone({ calibrate: false });
+});
+$("start-mic").addEventListener("click", () =>
+  mic.active ? startCalibration() : connectMicrophone(),
+);
 $("start-keyboard").addEventListener("click", async () => {
-  await audio.unlock();
+  ++requestId;
+  setMicBusy(false);
   settings.set("controlMode", "keyboard");
   mic.stop();
   syncSettings();
+  await audio.unlock();
   ready();
 });
 $("permission-cancel").addEventListener("click", () => {
@@ -368,10 +480,12 @@ $("recalibrate").addEventListener("click", () =>
 $("microphone").addEventListener("change", () =>
   connectMicrophone({ calibrate: false, deviceId: $("microphone").value }),
 );
-$("sensitivity").addEventListener("input", (e) => {
-  settings.set("sensitivity", Number(e.target.value));
-  syncSettings();
-});
+for (const id of ["sensitivity", "start-sensitivity"]) {
+  $(id).addEventListener("input", (e) => {
+    settings.set("sensitivity", Number(e.target.value));
+    syncSettings();
+  });
+}
 for (const key of ["music", "effects"]) {
   $(`${key}-enabled`).addEventListener("change", (e) => {
     audio.unlock().catch(() => {});
@@ -416,6 +530,12 @@ function isForm(target) {
   );
 }
 document.addEventListener("keydown", (e) => {
+  if (["Escape", "KeyP"].includes(e.code) && !e.repeat) {
+    if (state === "PLAYING") transition("PAUSED");
+    else if (state === "PAUSED") transition("PLAYING");
+    else if (state === "SETTINGS" && e.code === "Escape") closeSettings();
+    return;
+  }
   if (isForm(e.target)) return;
   if (
     ["Space", "ArrowUp"].includes(e.code) &&
@@ -423,11 +543,6 @@ document.addEventListener("keydown", (e) => {
   ) {
     e.preventDefault();
     held = true;
-  }
-  if (["Escape", "KeyP"].includes(e.code)) {
-    if (state === "PLAYING") transition("PAUSED");
-    else if (state === "PAUSED") transition("PLAYING");
-    else if (state === "SETTINGS") closeSettings();
   }
 });
 document.addEventListener("keyup", (e) => {
@@ -474,16 +589,21 @@ function frame(now) {
     : settings.value.controlMode === "keyboard"
       ? control
       : 0;
-  $("live-meter").style.width = `${meter * 100}%`;
-  $("live-meter").parentElement.setAttribute(
-    "aria-valuenow",
-    Math.round(meter * 100),
-  );
+  const percent = Math.round(meter * 100);
+  $("live-meter").style.transform = `scaleX(${meter})`;
+  if (
+    $("live-meter").parentElement.getAttribute("aria-valuenow") !==
+    String(percent)
+  ) {
+    $("live-meter").parentElement.setAttribute("aria-valuenow", percent);
+    $("level-percent").textContent = percent + " %";
+  }
   $("test-meter").style.width = `${level * 100}%`;
   $("calibration-meter").style.width = `${clamp(mic.raw * 500, 0, 100)}%`;
   if (state === "CALIBRATION") sampleCalibration(dt);
   if (state === "PLAYING") {
     game.update(dt, control);
+    updateChapter();
     audioScene();
   }
   if (state === "READY") game.movePlayer(dt, control, true);

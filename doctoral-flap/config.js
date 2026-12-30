@@ -10,7 +10,14 @@ export const CONFIG = Object.freeze({
   initialGap: 285,
   minimumGap: 182,
   obstacleSpacing: 345,
-  firstObstacleDistance: 640,
+  warmupSeconds: 10,
+  guidedPairs: 3,
+  approachSeconds: 3,
+  guidedWidth: 100,
+  guidedGap: 194,
+  guidedHigh: 125,
+  guidedLow: 370,
   calibrationSeconds: 2.5,
 });
+export const HOVER = CONFIG.gravity / CONFIG.riseStrength;
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));

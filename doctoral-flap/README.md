@@ -23,10 +23,14 @@ Alla importer, stilmallar och ikoner använder relativa sökvägar. Ingen server
 
 ## Spela
 
-- **Starta med mikrofon** ber om behörighet först när du klickar. Kalibrera tystnad, normal röst och starkare röst. Varje mätning startas med en knapp så att instruktionen kan läsas i lugn och ro.
+- Välj mikrofon och ställ in **Mikrofonkänslighet** på startsidan. **Testa mikrofon** visar den aktuella nivån och låter dig byta enhet. **Avsluta test** stänger av mikrofonen.
+- **Starta med mikrofon** öppnar kalibreringen. Webbläsaren kan be om behörighet när du väljer att testa eller starta mikrofonen. Kalibrera tystnad, normal röst och starkare röst. Varje mätning startas med en knapp så att instruktionen kan läsas i lugn och ro.
 - Tystnad ger fall, normal röst ger ungefärlig svävning och starkare röst ger stigkraft. Provflyg före start.
 - **Spela utan mikrofon**: håll mellanslag, uppåtpil, musknappen eller fingret på spelytan för att stiga. Släpp för att sjunka.
 - **P / Esc** pausar. Spelet pausar också när fönstret tappar fokus eller fliken döljs.
+- De första tio sekunderna kan du prova styrningen utan att krascha. Sedan följer tre omgångar med en hög och en låg passage i varje. Prata högt genom den höga luckan och var tyst genom den låga. Med tangentbord eller pekskärm håller du inne och släpper när pilen vänder.
+- Mätaren ovanför spelet visar hur mycket lyft du får med vald känslighet. Sikta på 70–100 % för att stiga snabbt och 0–15 % för att sjunka. Det gula strecket vid 42 % visar nivån för att sväva.
+- Efter den sjätte luckan börjar fri flygning. Ta dig tillbaka mot mitten. Nu varierar höjden och du behöver också undvika tak och golv.
 - Två procentenheter per hinder. Bonusar ger poäng, sju sekunders osårbart **flyt**, eller långsammare **andrum**. Flyt skyddar även mot tak och golv.
 - Vid 100 % har handledaren små kommentarer. Efter två sekunder återgår framstegen till 93 %. Forskningen fortsätter.
 
@@ -34,9 +38,9 @@ Alla importer, stilmallar och ikoner använder relativa sökvägar. Ingen server
 
 `microphone.js` använder `getUserMedia`, ett högpassfilter och RMS-amplitud från en `AnalyserNode`. Ingen taligenkänning eller inspelning används. Signalvägen slutar vid analysatorn: mikrofonens noder ansluts **aldrig** till högtalarutgången. Ljudet skickas inte över nätverket.
 
-Inställningar listar `audioinput`-enheter. Före behörighet visas reservnamn; därefter visas webbläsarens enhetsnamn. Vid byte stoppas den gamla strömmen innan nästa öppnas. `devicechange` uppdaterar listan, och både borttagna enheter och avslutade ljudspår aktiverar reservstyrning. En avbruten behörighetsfråga får inte lämna en försenad ström aktiv. Till startsidan stoppar mikrofonen. Under en vanlig paus är den aktiv för att undvika ett nytt behörighets-/anslutningsflöde.
+Startsidan och Inställningar listar samma `audioinput`-enheter. Vissa webbläsare visar bara standardmikrofonen tills du ger tillstånd. Vid byte stoppas den gamla strömmen innan nästa öppnas. `devicechange` uppdaterar listan. Om den aktiva enheten försvinner aktiveras reservstyrning. Till startsidan stoppar mikrofonen. Under en vanlig paus är den aktiv.
 
-Mikrofonfel ger svensk återkoppling och aktiverar tangentbord/touch. En tidigare sparad enhet som inte längre finns kan väljas om i Inställningar.
+Om en sparad mikrofon saknas försöker spelet använda standardmikrofonen. Mikrofonfel ger svensk återkoppling och aktiverar tangentbord eller touch.
 
 Musik och effekter har egna gain-bussar, på/av-val och volymreglage. Kalibrering tystar båda. Vid aktiv mikrofon sänks spelljudet ytterligare till en fjärdedel; ekosläckning begärs av webbläsaren. Hörlurar rekommenderas: akustiskt ljud från fysiska högtalare kan fortfarande nå mikrofonen, och ingen webbsida kan garantera fullständig ekosläckning på alla enheter.
 
@@ -56,7 +60,7 @@ Endast inställningar och personbästa sparas i `localStorage`. Lagringsfel hind
 | `settings.js` | Validerade, lokalt sparade användarval och personbästa |
 | `style.css` | Responsiv layout och inställningspanel |
 
-Spelets tillstånd: `START`, `SETTINGS`, `MICROPHONE_PERMISSION`, `CALIBRATION`, `READY`, `PLAYING`, `PAUSED`, `GAME_OVER`. Fysiken använder en logisk höjd på 510 enheter. Kollisionsradien är avsiktligt något generös mot spelaren; lösa papper och utsträckta ben hör inte till kollisionskroppen. Svårigheten börjar öka efter 22 sekunder och öppnar gradvis mer abstrakta hinder. Rörliga luckor börjar efter 42 sekunder. `prefers-reduced-motion` begränsar dekorativ rörelse, men själva flygningen behöver fortsätta röra sig.
+Fysiken använder en logisk höjd på 510 enheter. Lösa papper och utsträckta ben hör inte till kollisionskroppen. Första uppmaningen kommer efter 10 sekunder och första hindret når doktoranden efter 13 sekunder oavsett skärmbredd. Under den styrda delen har spelaren tre sekunder att byta höjd. Fri flygning börjar efter cirka 36 sekunder. Då tillkommer bonusar, ökande fart och gradvis smalare luckor. Efter 42 sekunder kan rörliga hinder dyka upp. `prefers-reduced-motion` begränsar dekorativ rörelse.
 
 ## Verifiering
 

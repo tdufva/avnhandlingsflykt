@@ -16,17 +16,20 @@ node tests/browser.cjs
 
 ## Automatiskt kontrollerat
 
-Genomfört med Chromium på macOS, 2026-09-09:
+Kontroller i Chromium på macOS
 
 - Ingen mikrofonförfrågan innan ett aktivt knapptryck.
 - Nekad behörighet ger svensk återkoppling och tangentbord/touch.
 - Tre kalibreringssteg med kontrollerade ljudnivåer i verkliga Web Audio-noder.
 - Två simulerade mikrofoner; byte använder rätt enhet och stoppar den gamla strömmen utan omladdning.
 - `devicechange` uppdaterar listan när en enhet tillkommer och aktiverar reservstyrning när den aktiva försvinner.
-- Livemätaren reagerar på ljudnivå.
+- Mikrofonval och känslighet på startsidan sparas. Provlyssningen visar nivån och samma ljudström används vid kalibrering.
+- Den stora mätaren ovanför spelet reagerar på ljudnivå och känslighet.
+- Tio sekunders säker uppvärmning, tre höga och tre låga passager i tur och ordning, följt av fri flygning. Simulerat mikrofonljud följer spelets instruktioner genom alla sex passager.
+- På tre olika spelbredder kontrolleras att första hindret når spelaren efter 13 sekunder och att det behåller avståndet vid ändrad skärmbredd.
 - Mikrofonens käll-, filter- och analysnoder har ingen anslutning till högtalarutgången.
 - Musik och effekter kan tystas oberoende via separata gain-noder; kalibrering tystar dem omedelbart.
-- Tangentbord, paus, återupptagning, fall utanför spelområdet och omstart.
+- Tangentbord, paus, återupptagning, kollision med första hindret och omstart med tio nya sekunders uppvärmning.
 - Touch ned/upp ger lyft respektive fall; inställningspanelen går att rulla på mobil.
 - Inställningar för styrning, känslighet och ljud överlever omladdning.
 - Produktionens fysik ger stabil svävning vid normalnivå, fall i tystnad och lyft vid hög nivå.

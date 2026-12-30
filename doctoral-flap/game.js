@@ -12,7 +12,7 @@ export class Game {
     this.reset();
   }
   reset() {
-    this.player = { x: 210, y: 255, vy: 0, r: 18 };
+    this.player = { x: this.player?.x ?? 210, y: 255, vy: 0, r: 18 };
     this.obstacles = [];
     this.bonuses = [];
     this.time = 0;
@@ -20,7 +20,11 @@ export class Game {
     this.score = 0;
     this.total = 0;
     this.passed = 0;
-    this.nextSpawn = C.firstObstacleDistance;
+    this.gates = 0;
+    // Measure crossings from the player, independently of screen width.
+    this.nextGate =
+      C.baseSpeed * (C.warmupSeconds + C.approachSeconds) + this.player.r;
+    this.mixedStart = null;
     this.flow = 0;
     this.slow = 0;
     this.alive = true;
@@ -30,10 +34,22 @@ export class Game {
   }
   resize(width) {
     this.width = width;
-    this.player.x = width < 700 ? width * 0.25 : 210;
+    const x = width < 700 ? width * 0.25 : 210;
+    for (const item of [...this.obstacles, ...this.bonuses]) {
+      item.x += x - this.player.x;
+    }
+    this.player.x = x;
+  }
+  get stage() {
+    if (this.time < C.warmupSeconds) return "warmup";
+    if (this.passed < C.guidedPairs * 2)
+      return this.passed % 2 ? "low" : "high";
+    return "mixed";
   }
   get difficulty() {
-    return clamp((this.time - 22) / 150, 0, 1);
+    return this.mixedStart === null
+      ? 0
+      : clamp((this.time - this.mixedStart) / 140, 0, 1);
   }
   movePlayer(dt, level, practice = false) {
     const p = this.player;
@@ -43,9 +59,10 @@ export class Game {
       C.maxVelocity,
     );
     p.y += p.vy * dt;
-    if (practice) {
-      if (p.y < 60 || p.y > C.worldHeight - 55) p.vy = 0;
-      p.y = clamp(p.y, 60, C.worldHeight - 55);
+    if (practice || this.stage !== "mixed" || this.time - this.mixedStart < 2) {
+      // Sustained sound and silence both have a safe resting height while learning.
+      if (p.y < 90 || p.y > C.worldHeight - 95) p.vy = 0;
+      p.y = clamp(p.y, 90, C.worldHeight - 95);
     }
   }
   definition() {
@@ -65,35 +82,49 @@ export class Game {
     return def;
   }
   spawn() {
-    const d = this.difficulty,
-      gap = C.initialGap - (C.initialGap - C.minimumGap) * d;
-    const last = this.obstacles.at(-1);
-    const center = clamp(
-      (last?.base || 255) + (Math.random() - 0.5) * (70 + 100 * d),
-      gap / 2 + 55,
-      C.worldHeight - gap / 2 - 50,
-    );
+    const index = this.gates++;
+    const guided = index < C.guidedPairs * 2;
+    const d = this.difficulty;
+    const gap = guided
+      ? C.guidedGap
+      : C.initialGap - (C.initialGap - C.minimumGap) * d;
+    let center = 250;
+    if (guided) {
+      center = index % 2 === 0 ? C.guidedHigh : C.guidedLow;
+    } else if (index > C.guidedPairs * 2) {
+      // Start free flight in the middle, then vary height within reach of the last gap.
+      const last = this.obstacles.at(-1)?.base ?? 250;
+      const reach = 125 - 40 * d;
+      center = clamp(
+        last + (Math.random() * 2 - 1) * reach,
+        gap / 2 + 35,
+        C.worldHeight - gap / 2 - 50,
+      );
+    }
     const def = this.definition();
     const obstacle = {
-      x: this.width + 80,
-      w: def.id === "framework" ? 170 : 115,
+      x: this.player.x + this.nextGate - this.distance,
+      w: guided ? C.guidedWidth : def.id === "framework" ? 170 : 115,
+      guided,
       base: center,
       center,
       gap,
       phase: Math.random() * 6.28,
-      moving: this.time > 42 && this.passed % 3 === 2,
+      moving: !guided && this.time > 42 && index % 3 === 2,
       def,
       passed: false,
     };
     this.obstacles.push(obstacle);
-    if (this.passed % 3 === 1 || Math.random() < 0.25)
+    this.nextGate += guided
+      ? obstacle.w + 2 * this.player.r + C.approachSeconds * C.baseSpeed
+      : C.obstacleSpacing - d * 60;
+    if (!guided && (index % 3 === 1 || Math.random() < 0.2))
       this.bonuses.push({
         x: obstacle.x + 45,
         y: center,
         def: BONUSES[Math.floor(Math.random() * BONUSES.length)],
         collected: false,
       });
-    this.emit("obstacle", def);
   }
   addScore(points) {
     this.score = Math.min(100, this.score + points);
@@ -118,18 +149,21 @@ export class Game {
       (C.baseSpeed + (C.maxSpeed - C.baseSpeed) * this.difficulty) *
       (this.slow ? 0.66 : 1);
     this.distance += speed * dt;
-    if (this.distance >= this.nextSpawn) {
-      this.spawn();
-      this.nextSpawn = this.distance + C.obstacleSpacing - this.difficulty * 60;
-    }
     const p = this.player;
+    for (const item of [...this.obstacles, ...this.bonuses])
+      item.x -= speed * dt;
+    while (p.x + this.nextGate - this.distance <= this.width + 80) this.spawn();
     for (const o of this.obstacles) {
-      o.x -= speed * dt;
+      if (!o.announced && o.x <= p.x + p.r + C.approachSeconds * C.baseSpeed) {
+        o.announced = true;
+        this.emit("obstacle", o.def);
+      }
       o.center =
         o.base + (o.moving ? Math.sin(this.time * 1.1 + o.phase) * 26 : 0);
       if (!o.passed && o.x + o.w < p.x - p.r) {
         o.passed = true;
         this.passed++;
+        if (this.passed === C.guidedPairs * 2) this.mixedStart = this.time;
         this.addScore(2);
         this.emit("pass", o);
       }
@@ -147,7 +181,6 @@ export class Game {
         return this.die(o.def.id);
     }
     for (const b of this.bonuses) {
-      b.x -= speed * dt;
       if (!b.collected && Math.hypot(p.x - b.x, p.y - b.y) < p.r + 23) {
         b.collected = true;
         if (b.def.effect === "flow") this.flow = 7;
@@ -169,7 +202,6 @@ export class Game {
       this.revisionAt = null;
       this.emit("revision");
     }
-    this.emit("score");
   }
   die(id) {
     this.alive = false;

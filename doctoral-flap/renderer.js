@@ -15,6 +15,7 @@ export class Renderer {
     this.game = game;
     this.elapsed = 0;
     this.reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.narrow = matchMedia("(max-width: 660px)");
     this.resize();
   }
   resize() {
@@ -276,6 +277,10 @@ export class Renderer {
     ]) {
       this.rect(o.x + 5, y + 3, o.w, h, "#304d5712");
       this.rect(o.x, y, o.w, h, color, P.muted);
+      c.save();
+      c.beginPath();
+      c.rect(o.x, y, o.w, h);
+      c.clip();
       if (o.def.type === "books") this.books(o.x + 3, y + 3, o.w - 6, h - 6);
       else if (o.def.type === "yarn") {
         c.save();
@@ -315,6 +320,7 @@ export class Renderer {
           c.strokeRect(o.x + 14, y + 14, o.w - 28, Math.max(20, h - 28));
         }
       }
+      c.restore();
     }
     // Labels stay inside the collision bodies; the flying gap stays uncluttered.
     const labelY = top > 83 ? top - 67 : bottom + 12;
@@ -338,6 +344,16 @@ export class Renderer {
     }
     this.line(o.x, top, o.x + o.w, top, P.ink, 3);
     this.line(o.x, bottom, o.x + o.w, bottom, P.ink, 3);
+    if (o.guided && !o.passed) {
+      const up = o.center === C.guidedHigh;
+      const x = o.x + o.w / 2;
+      const y = up ? bottom - 30 : top + 30;
+      this.circle(x, y, 18, P.ink);
+      const sign = up ? -1 : 1;
+      this.line(x, y - sign * 9, x, y + sign * 9, P.paper, 2.5);
+      for (const dx of [-8, 8])
+        this.line(x + dx, y, x, y + sign * 9, P.paper, 2.5);
+    }
   }
   bonus(b) {
     const y = b.y + (this.reduced ? 0 : Math.sin(this.elapsed * 2) * 4);
@@ -393,8 +409,10 @@ export class Renderer {
         );
       this.researcher(g.player.x, g.player.y, level);
     } else {
-      const mobile = this.width < 650,
-        x = mobile ? this.width * 0.56 : this.width * 0.76,
+      const mobile = this.narrow.matches,
+        x = mobile
+          ? this.width * 0.56
+          : this.width * (this.width < 850 ? 0.84 : 0.76),
         y =
           state === "READY"
             ? mobile

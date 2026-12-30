@@ -1,4 +1,4 @@
-import { CONFIG, clamp } from "./config.js";
+import { CONFIG, HOVER, clamp } from "./config.js";
 export class Microphone extends EventTarget {
   constructor() {
     super();
@@ -45,6 +45,7 @@ export class Microphone extends EventTarget {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!this.context) this.context = new AudioContext();
     await this.context.resume();
+    if (generation !== this.generation) return false;
     // Stop the previous hardware input before opening a replacement, including on Safari.
     this.release();
     let stream;
@@ -92,6 +93,7 @@ export class Microphone extends EventTarget {
         }
       });
       await this.refresh();
+      if (generation !== this.generation || !this.active) return false;
       this.dispatchEvent(new Event("active"));
       return true;
     } catch (error) {
@@ -129,8 +131,8 @@ export class Microphone extends EventTarget {
       loud = Math.max(normal * 1.3, c.loud - c.quiet);
     const target =
       value <= normal
-        ? (value / normal) * 0.42
-        : 0.42 + ((value - normal) / (loud - normal)) * 0.58;
+        ? (value / normal) * HOVER
+        : HOVER + ((value - normal) / (loud - normal)) * (1 - HOVER);
     this.level +=
       (clamp(target, 0, 1) - this.level) *
       (1 - Math.exp(-dt / CONFIG.micSmoothing));
