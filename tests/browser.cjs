@@ -79,9 +79,34 @@ const base = process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
           "Every obstacle and bonus needs a distinct square on " + sheet.src,
         );
     }
+    const draw = scene.ctx.drawImage.bind(scene.ctx);
+    // Sample a complete cycle of the three campus layers. Canvas silently
+    // crops out-of-range source rectangles if an atlas is replaced.
+    const prints = new Set();
+    scene.ctx.drawImage = (image, ...args) => {
+      if (image === scene.campus || image === scene.courtyard) {
+        const [x, y, w, h] = args;
+        if (
+          x < 0 ||
+          y < 0 ||
+          w <= 0 ||
+          h <= 0 ||
+          x + w > image.naturalWidth ||
+          y + h > image.naturalHeight
+        )
+          throw new Error("Clipped campus photograph on " + image.src);
+        prints.add(image.src + args.slice(0, 4).join(","));
+      }
+      draw(image, ...args);
+    };
+    scene.width = 1100;
+    for (const distance of [0, 3600, 7200, 10880]) scene.background(distance);
+    if (prints.size !== 12)
+      throw new Error(
+        "Expected three university buildings and nine campus details",
+      );
     // At either end of a moving gate's travel the photograph must stay legible.
     const { initialGap, minimumGap, gateTravel, worldHeight } = CONFIG;
-    const draw = scene.ctx.drawImage.bind(scene.ctx);
     let printed;
     scene.ctx.drawImage = (...args) => {
       printed = args[7];
@@ -115,7 +140,9 @@ const base = process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
     )
       throw new Error("The player illustration should match the cover");
   });
-  console.log("PASS 24 obstacle prints, 8 bonus prints and moving gate layout");
+  console.log(
+    "PASS portrait, 12 campus cutouts, 24 obstacle prints, 8 bonus prints and moving gate layout",
+  );
   await page.click("#begin");
   await page.waitForTimeout(100);
   await page.keyboard.down("Space");

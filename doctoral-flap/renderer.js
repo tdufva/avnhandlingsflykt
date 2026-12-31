@@ -1,5 +1,6 @@
 import { CONFIG as C } from "./config.js";
 import { printObstacle, printBonus } from "./prints.js";
+import { campusCollage } from "./campus.js";
 
 const P = {
   ink: "#171c47",
@@ -36,8 +37,8 @@ export class Renderer {
     this.ctx = canvas.getContext("2d");
     this.game = game;
     this.sky = artwork("sky.svg");
-    this.campus = artwork("campus.svg");
-    this.courtyard = artwork("courtyard.svg");
+    this.campus = artwork("campus.webp");
+    this.courtyard = artwork("courtyard.webp");
     this.sprite = artwork("researcher.webp");
     this.inks = P;
     this.objects = artwork("obstacles.webp");
@@ -134,32 +135,9 @@ export class Renderer {
     this.rect(46, 57, 24, 21, this.dots);
     c.restore();
   }
-  panorama(image, distance, height, opacity, offset = 0) {
-    if (!image.naturalWidth) return;
-    const width = Math.round(
-      (image.naturalWidth * height) / image.naturalHeight,
-    );
-    this.ctx.globalAlpha = opacity;
-    for (
-      let x = -Math.floor((distance + offset) % width);
-      x < this.width;
-      x += width
-    )
-      this.ctx.drawImage(image, x, C.worldHeight - height, width, height);
-  }
   background(distance) {
-    const c = this.ctx,
-      w = this.width;
-    this.rect(0, 0, w, C.worldHeight, P.paper);
-    // Keep Arken in view at take-off, even on a narrow phone.
-    const offset = Math.max(0, 477 - w / 2);
-    this.panorama(this.sky, distance * 0.055, C.worldHeight, 0.85, offset);
-    this.panorama(this.campus, distance * 0.25, C.worldHeight, 1, offset);
-    this.panorama(this.courtyard, distance * 0.4, 220, 0.9, offset);
-    // A single wash keeps scenery pale without showing the skyline through walls.
-    c.globalAlpha = 0.55;
-    this.rect(0, 0, w, C.worldHeight, P.paper);
-    c.globalAlpha = 1;
+    const w = this.width;
+    campusCollage(this, distance);
     this.rect(0, 495, w, 15, P.ink);
     for (let x = -(distance * 0.5) % 28; x < w + 10; x += 28)
       this.line(x, 512, x + 13, 497, P.yellow, 10);
@@ -170,7 +148,7 @@ export class Renderer {
     c.save();
     c.translate(x, y);
     c.scale(scale, scale);
-    c.rotate((level - 0.42) * -0.32);
+    c.rotate(-0.08 + (level - 0.42) * -0.32);
     this.line(-66 - level * 54, 25, -25, 19, P.pink, 7);
     this.line(-54 - level * 48, 37, -17, 27, P.green, 5);
     this.line(-65 - level * 32, 7, -39, 5, P.blue, 3);
@@ -186,8 +164,12 @@ export class Renderer {
         );
       }
     }
-    if (this.sprite.naturalWidth) c.drawImage(this.sprite, -61, -50, 120, 100);
-    else this.circle(0, 0, 18, P.red, P.ink);
+    if (this.sprite.naturalWidth) {
+      // Offset the yellow ink behind the face so it stands out over windows.
+      this.circle(-3, -21, 33, P.yellow);
+      this.circle(1, -22, 32, this.dots);
+      c.drawImage(this.sprite, -61, -50, 120, 100);
+    } else this.circle(0, 0, 18, P.red, P.ink);
     if (level > 0.8) this.caption("!!", 49, -40, 24, "23px Anton", 24, P.red);
     c.restore();
   }
