@@ -12,6 +12,8 @@ const P = {
   green: "#007764",
   pink: "#ffa4a0",
 };
+// Scale only the printed figure. The flight path and collision radius stay fixed.
+const flightScale = 1.2;
 function artwork(file) {
   const img = new Image();
   img.src = new URL(`./art/${file}`, import.meta.url).href;
@@ -166,12 +168,22 @@ export class Renderer {
     }
     if (this.sprite.naturalWidth) {
       // Offset the yellow ink behind the face so it stands out over windows.
+      this.circle(-3, -21, 35, P.cream);
       this.circle(-3, -21, 33, P.yellow);
       this.circle(1, -22, 32, this.dots);
       c.drawImage(this.sprite, -61, -50, 120, 100);
     } else this.circle(0, 0, 18, P.red, P.ink);
-    if (level > 0.8) this.caption("!!", 49, -40, 24, "23px Anton", 24, P.red);
+    if (level > 0.8) {
+      this.rect(30, -49, 39, 19, P.cream);
+      this.caption("[sic!]", 49, -39, 36, "15px Anton", 17, P.red);
+    }
     c.restore();
+  }
+  effectLabel(text, x, y) {
+    this.ctx.font = '800 13px "DM Sans"';
+    const width = this.ctx.measureText(text).width + 14;
+    this.rect(x - width / 2, y - 10, width, 20, P.cream);
+    this.caption(text, x, y, width);
   }
   draw(state, level, dt) {
     if (state === "START" || !this.scale) return;
@@ -185,23 +197,27 @@ export class Renderer {
     if (active) {
       g.obstacles.forEach((o) => printObstacle(this, o));
       g.bonuses.forEach((b) => printBonus(this, b));
-      if (g.flow) {
-        this.circle(g.player.x, g.player.y, 58, "#ffca2560", P.green);
-        this.caption(
-          "FLYT · " + Math.ceil(g.flow) + " s",
+      if (g.flow)
+        this.circle(
           g.player.x,
-          g.player.y < 80 ? g.player.y + 68 : g.player.y - 68,
-          100,
+          g.player.y,
+          58 * flightScale,
+          "#ffca2560",
+          P.green,
         );
+      if (g.flow || g.slow) {
+        const side = g.player.y < 120 ? 1 : -1;
+        const y = g.player.y + side * 84;
+        if (g.flow)
+          this.effectLabel("FLYT · " + Math.ceil(g.flow) + " s", g.player.x, y);
+        if (g.slow)
+          this.effectLabel(
+            "ANDRUM · " + Math.ceil(g.slow) + " s",
+            g.player.x,
+            y + (g.flow ? side * 23 : 0),
+          );
       }
-      if (g.slow)
-        this.caption(
-          "ANDRUM · " + Math.ceil(g.slow) + " s",
-          this.width / 2,
-          40,
-          130,
-        );
-      this.researcher(g.player.x, g.player.y, level);
+      this.researcher(g.player.x, g.player.y, level, flightScale);
     } else if (state === "READY") {
       const mobile = this.narrow.matches;
       const x = this.width * (mobile ? 0.53 : 0.76);

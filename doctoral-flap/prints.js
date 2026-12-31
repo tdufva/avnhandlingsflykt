@@ -105,6 +105,8 @@ function poster(r, o, y, height, upper, hasImage, near, far) {
     [p.green, p.yellow],
   ][design];
   const edge = upper ? y + height : y;
+  // Leave a narrow paper edge where a poster meets a detailed facade.
+  r.rect(x - 2, y, w + 4, height, p.cream);
   c.save();
   c.translate(x, y);
   c.beginPath();
@@ -373,12 +375,14 @@ export function printBonus(r, b) {
     y = b.y + Math.sin(r.elapsed * 2) * 3;
   c.save();
   c.translate(x, y);
+  r.circle(-1, 0, 29, p.cream);
   r.circle(-3, 1, 24, p.green);
   r.circle(1, -2, 24, p.yellow);
   r.circle(5, 1, 21, r.dots);
   const wide = ["plane", "handshake", "mugs"].includes(b.def.print);
   cutout(c, r.rewards, b.def.print, 0, 0, wide ? 65 : 52, -0.13, true);
   // One shared sign, visible even for recognisably bureaucratic objects.
+  r.rect(10, -34, 24, 24, p.cream);
   r.rect(12, -32, 20, 20, p.green);
   r.rect(20, -29, 4, 14, p.cream);
   r.rect(15, -24, 14, 4, p.cream);
@@ -386,6 +390,7 @@ export function printBonus(r, b) {
   const w = Math.min(156, c.measureText(b.def.title).width + 14);
   c.translate(0, 43);
   c.rotate(-0.036);
+  r.rect(-w / 2 - 2, -12, w + 4, 24, p.cream);
   r.rect(-w / 2, -10, w, 20, p.green);
   r.caption(b.def.title, 0, 0, w - 8, '800 12px "DM Sans"', 13, p.cream);
   c.restore();

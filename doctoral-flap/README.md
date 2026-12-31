@@ -68,7 +68,9 @@ Endast inställningar och personbästa sparas i `localStorage`. Lagringsfel hind
 | `settings.js` | Validerade, lokalt sparade användarval och personbästa |
 | `style.css` | Responsiv layout och inställningspanel |
 
-Fysiken använder en logisk höjd på 510 enheter. Lösa papper och utsträckta ben hör inte till kollisionskroppen. Första uppmaningen kommer efter 10 sekunder och första hindret når doktoranden efter 13 sekunder oavsett skärmbredd. Under den styrda delen har spelaren tre sekunder att byta höjd. Fri flygning börjar efter cirka 36 sekunder. Då tillkommer bonusar, ökande fart och gradvis smalare luckor. Efter 42 sekunder kan rörliga hinder dyka upp. `prefers-reduced-motion` begränsar dekorativ rörelse.
+Fysiken använder en logisk höjd på 510 enheter. Porträttet är 144 enheter brett och 120 högt under flygningen. Kollisioner mäts med en cirkel med radien 18 i figurens mitt. Boken, halsduken och de lösa pappren kan därför nudda hindren.
+
+Första uppmaningen kommer efter 10 sekunder och första hindret når doktoranden efter 13 sekunder oavsett skärmbredd. Under den styrda delen har spelaren tre sekunder att byta höjd. Fri flygning börjar efter cirka 36 sekunder. Då tillkommer bonusar, ökande fart och gradvis smalare luckor. Efter 42 sekunder kan rörliga hinder dyka upp. `prefers-reduced-motion` begränsar dekorativ rörelse.
 
 ## Verifiering
 

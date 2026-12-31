@@ -40,6 +40,7 @@ Kontroller i Chromium på macOS
 - Desktop 1440 × 1100 och mobil 390 × 844 utan horisontellt överflöde.
 - Startsidans illustrationer och lokala typsnitt laddas. Vid 320 × 640 lämnar instruktionerna plats för doktorandens provflygning.
 - Alla tre lager i universitetslandskapet kan läsas in. De tolv bildutsnitten ryms i bildfilerna och samma porträtt av Johanna visas i spelet och på startsidan.
+- På en smal spelyta kontrolleras att det större porträttet ryms i bild och att kollisionsradien fortfarande är 18 enheter.
 - Lokala relativa tillgångar fungerar under `/doctoral-flap/`.
 - Inga observerade JavaScript-fel under browserkontrollerna.
 - Försenade behörighetssvar stoppas rent efter avbruten mikrofonstart eller stängda inställningar.

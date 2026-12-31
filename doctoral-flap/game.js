@@ -34,7 +34,8 @@ export class Game {
   }
   resize(width) {
     this.width = width;
-    const x = width < 700 ? width * 0.25 : 210;
+    // Keep the trailing edge of the flying book in frame on tall phones.
+    const x = width < 700 ? Math.max(80, width * 0.25) : 210;
     for (const item of [...this.obstacles, ...this.bonuses]) {
       item.x += x - this.player.x;
     }

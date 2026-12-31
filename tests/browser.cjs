@@ -139,6 +139,26 @@ const base = process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
       document.querySelector(".illustration img:last-child").src
     )
       throw new Error("The player illustration should match the cover");
+    // Measure the on-screen print, including the scale on the Canvas context.
+    scene.scale = scene.dpr = 1;
+    scene.width = 225;
+    scene.game.resize(scene.width);
+    let portraitWidth;
+    scene.ctx.drawImage = (image, ...args) => {
+      if (image === scene.sprite) {
+        const transform = scene.ctx.getTransform();
+        portraitWidth = Math.hypot(transform.a, transform.b) * args[2];
+      }
+      draw(image, ...args);
+    };
+    scene.draw("PLAYING", 0.42, 0);
+    const player = scene.game.player;
+    if (
+      !(portraitWidth >= 143 && portraitWidth / 2 < player.x && player.r === 18)
+    )
+      throw new Error(
+        "Keep the larger portrait in view without changing collisions",
+      );
   });
   console.log(
     "PASS portrait, 12 campus cutouts, 24 obstacle prints, 8 bonus prints and moving gate layout",
