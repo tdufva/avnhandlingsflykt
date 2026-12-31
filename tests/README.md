@@ -36,6 +36,7 @@ Kontroller i Chromium på macOS
 - Produktionens cirkel/rektangel-kollisioner, bonusinsamling, osårbarhet och 100 → 93 %-skämt.
 - En tre minuter lång simulering med återkopplad styrning överlever svårare och rörliga luckor. Detta kontrollerar att banan är möjlig att passera, inte att mänsklig röststyrning är likvärdig med en automatisk styrenhet.
 - 24 hinderdefinitioner nås under progressionstestet.
+- Alla 24 hinder och 8 bonusar har unika motiv i bildfilerna. Hinderbildernas storlek kontrolleras i båda ändlägena för rörliga luckor.
 - Desktop 1440 × 1100 och mobil 390 × 844 utan horisontellt överflöde.
 - Startsidans illustrationer och lokala typsnitt laddas. Vid 320 × 640 lämnar instruktionerna plats för doktorandens provflygning.
 - Alla tre lager i universitetslandskapet kan läsas in och doktoranden är samma figur i spelet och på startsidan.

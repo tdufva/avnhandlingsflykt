@@ -412,10 +412,56 @@ input[type="range"]::-moz-range-thumb {
   align-items: flex-start;
   gap: 16px;
 }
-.field-notes img {
+.field-notes img,
+.note-print {
   flex: none;
   width: clamp(50px, 5.6vw, 80px);
   height: auto;
+}
+.note-print {
+  display: block;
+  aspect-ratio: 1;
+  position: relative;
+  isolation: isolate;
+}
+.note-print::before,
+.note-print::after {
+  content: "";
+  position: absolute;
+}
+.note-print::before {
+  inset: 3%;
+  background: var(--red);
+  border-radius: 50%;
+}
+.note-print::after {
+  inset: 6%;
+  transform: rotate(-9deg);
+  background: url("./art/obstacles.webp") 33.333% 20% / 400% 600% no-repeat;
+}
+.books {
+  background: linear-gradient(
+    116deg,
+    transparent 39%,
+    var(--blue) 39% 53%,
+    transparent 53%
+  );
+}
+.coffee::before {
+  background: var(--yellow);
+  box-shadow: -4px 3px var(--green);
+}
+.coffee::after {
+  background: url("./art/bonuses.webp") 0 0 / 400% 200% no-repeat;
+  inset: 3%;
+}
+.coffee {
+  background: linear-gradient(
+    58deg,
+    transparent 47%,
+    var(--red) 47% 60%,
+    transparent 60%
+  );
 }
 h3 {
   font: 400 clamp(20px, 1.8vw, 26px) / 1.15 var(--display);
@@ -818,7 +864,8 @@ progress {
   .field-notes article {
     display: block;
   }
-  .field-notes img {
+  .field-notes img,
+  .note-print {
     margin-bottom: 5px;
   }
   .game-toolbar,
@@ -975,7 +1022,8 @@ progress {
     align-items: center;
     gap: 15px;
   }
-  .field-notes img {
+  .field-notes img,
+  .note-print {
     width: 60px;
     margin: 0;
   }

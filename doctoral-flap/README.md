@@ -4,7 +4,9 @@ Ett litet, statiskt webbläsarspel om att hålla sig flygande genom forskarutbil
 
 Flygturen börjar vid en tolkning av [Arken vid Åbo Akademi](https://sarcsigge.fi/projects/arken/). Längre fram syns former från [Aalto-universitetets campus i Otnäs](https://www.aalto.fi/sites/default/files/2019-02/walking_on_campus_en.pdf#page=2) och [Helsingfors universitets huvudbyggnad](https://blogs.helsinki.fi/hym-kuukauden-esine/2022/04/21/c-l-engelin-rakennuspiirustus-helsingin-yliopiston-paarakennuksesta/). Byggnaderna bildar tillsammans ett fiktivt campus. Himlen, fasaderna och gården rör sig i olika takt. Om du har valt minskad rörelse i systemet står bakgrunden stilla.
 
-Illustrationerna finns i `art/`. De lokala typsnitten Anton, Pixelify Sans och DM Sans distribueras under SIL Open Font License 1.1. I `fonts/` finns både WOFF2-filerna från Fontsource och licensen för varje typsnitt.
+Illustrationerna finns i `art/`. Varje hinder och bonus har ett eget rastrerat fotomontage. Bilderna ligger fyra i bredd i `obstacles.webp` och `bonuses.webp`. Bonusar känns igen på det vita plustecknet på grön botten.
+
+De lokala typsnitten Anton, Pixelify Sans och DM Sans distribueras under SIL Open Font License 1.1. I `fonts/` finns både WOFF2-filerna från Fontsource och licensen för varje typsnitt.
 
 ## Kör lokalt
 
@@ -59,6 +61,7 @@ Endast inställningar och personbästa sparas i `localStorage`. Lagringsfel hind
 | `game.js` | Tidsbaserad fysik, hinder, cirkel/rektangel-kollisioner, poäng och bonusar |
 | `obstacles.js` | 24 strukturerade hinder, 8 bonusar och milstolpar |
 | `renderer.js` | Originalgrafik, figurens röstreaktioner, parallax och responsiv Canvas |
+| `prints.js` | Fotomontage, färgfält och placering av bild och text vid varje lucka |
 | `microphone.js` | Behörighet, val av enhet, ljudnivå, utjämning och strömhantering |
 | `audio.js` | Procedurmusik, adaptivt tempo, effekter och separata ljudbussar |
 | `settings.js` | Validerade, lokalt sparade användarval och personbästa |

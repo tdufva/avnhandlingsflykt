@@ -46,21 +46,76 @@ const base = process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
   await page.evaluate(async () => {
     const { Renderer } = await import("./renderer.js");
     const { Game } = await import("./game.js");
+    const { CONFIG } = await import("./config.js");
+    const { OBSTACLES, BONUSES } = await import("./obstacles.js");
+    const { objects, rewards, printObstacle } = await import("./prints.js");
     const scene = new Renderer(
       document.createElement("canvas"),
       new Game(() => {}),
     );
     await Promise.all(
-      [scene.sky, scene.campus, scene.courtyard, scene.sprite].map((img) =>
-        img.decode(),
-      ),
+      [
+        scene.sky,
+        scene.campus,
+        scene.courtyard,
+        scene.sprite,
+        scene.objects,
+        scene.rewards,
+      ].map((img) => img.decode()),
     );
+    for (const [sheet, names, definitions, count] of [
+      [scene.objects, objects, OBSTACLES, 24],
+      [scene.rewards, rewards, BONUSES, 8],
+    ]) {
+      const prints = definitions.map((def) => def.print);
+      if (
+        sheet.naturalHeight !== (sheet.naturalWidth / 4) * (count / 4) ||
+        names.length !== count ||
+        prints.length !== count ||
+        new Set(prints).size !== count ||
+        !prints.every((name) => names.includes(name))
+      )
+        throw new Error(
+          "Every obstacle and bonus needs a distinct square on " + sheet.src,
+        );
+    }
+    // At either end of a moving gate's travel the photograph must stay legible.
+    const { initialGap, minimumGap, gateTravel, worldHeight } = CONFIG;
+    const draw = scene.ctx.drawImage.bind(scene.ctx);
+    let printed;
+    scene.ctx.drawImage = (...args) => {
+      printed = args[7];
+      draw(...args);
+    };
+    for (const gap of [initialGap, minimumGap]) {
+      for (
+        let base = gap / 2 + 35;
+        base <= worldHeight - gap / 2 - 50;
+        base += 2
+      ) {
+        for (const offset of [-gateTravel, gateTravel]) {
+          printed = 0;
+          printObstacle(scene, {
+            x: 0,
+            w: 115,
+            def: OBSTACLES[0],
+            base,
+            center: base + offset,
+            gap,
+            moving: true,
+          });
+          if (printed < 45)
+            throw new Error("Obstacle cutout shrank below 45 units at " + base);
+        }
+      }
+    }
     if (
       scene.sprite.src !==
       document.querySelector(".illustration img:last-child").src
     )
       throw new Error("The player illustration should match the cover");
   });
+  console.log("PASS 24 obstacle prints, 8 bonus prints and moving gate layout");
   await page.click("#begin");
   await page.waitForTimeout(100);
   await page.keyboard.down("Space");

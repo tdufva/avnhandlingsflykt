@@ -159,7 +159,8 @@ export class Game {
         this.emit("obstacle", o.def);
       }
       o.center =
-        o.base + (o.moving ? Math.sin(this.time * 1.1 + o.phase) * 26 : 0);
+        o.base +
+        (o.moving ? Math.sin(this.time * 1.1 + o.phase) * C.gateTravel : 0);
       if (!o.passed && o.x + o.w < p.x - p.r) {
         o.passed = true;
         this.passed++;

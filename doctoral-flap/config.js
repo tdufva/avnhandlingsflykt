@@ -9,6 +9,7 @@ export const CONFIG = Object.freeze({
   maxSpeed: 205,
   initialGap: 285,
   minimumGap: 182,
+  gateTravel: 26,
   obstacleSpacing: 345,
   warmupSeconds: 10,
   guidedPairs: 3,
