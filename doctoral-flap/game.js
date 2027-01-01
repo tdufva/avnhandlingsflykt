@@ -18,6 +18,8 @@ export function circleRect(x, y, r, rect) {
   return (x - nx) ** 2 + (y - ny) ** 2 < r * r;
 }
 const guidedCount = C.guidedPairs * 2;
+const practiceSeconds = 2 * C.practiceCueSeconds;
+const epsilon = 1e-8;
 // Karonka runs on a fixed clock, including the mock e-mail and the three questions.
 const partyDraft = 65,
   partyDefence = 78;
@@ -44,6 +46,7 @@ export class Game {
       this.player.r;
     this.mixedStart = null;
     this.flow = this.slow = this.coffee = this.grace = 0;
+    this.intro = this.party ? { age: 0, matched: null } : null;
     this.impact = null;
     this.streak = this.perfects = this.misses = this.defended = 0;
     this.footnote = false;
@@ -88,8 +91,17 @@ export class Game {
     return this.obstacles.find((o) => !o.passed);
   }
   get countdown() {
-    if (!this.impact || this.impact.age < C.impactSeconds) return 0;
-    return Math.ceil(C.impactSeconds + C.countdownSeconds - this.impact.age);
+    const pause = this.intro ?? this.impact;
+    if (!pause) return 0;
+    const delay = this.intro ? practiceSeconds : C.impactSeconds;
+    const elapsed = pause.age + epsilon - delay;
+    return elapsed < 0
+      ? 0
+      : Math.max(0, Math.ceil(C.countdownSeconds - elapsed));
+  }
+  get practiceCall() {
+    if (!this.intro || this.countdown) return null;
+    return this.intro.age + epsilon < C.practiceCueSeconds ? "high" : "low";
   }
   get stage() {
     if (this.time < C.warmupSeconds) return "warmup";
@@ -437,26 +449,43 @@ export class Game {
     this.player.y = o?.center ?? this.next?.center ?? 250;
     this.emit("save");
   }
-  recover(dt) {
-    // Wall time advances here. All course clocks, including specials and the
-    // dissertation deadline, stay still until the last full second has elapsed.
+  updateBreak(dt, level) {
+    // Both rehearsal and collision recovery end with the same three beats.
+    // Only the rehearsal responds to the room. Neither advances the course.
     const before = this.countdown;
-    const impact = this.impact;
-    impact.age += dt;
-    if (impact.age + 1e-8 >= C.impactSeconds + C.countdownSeconds) {
-      this.impact = null;
-      this.obstacles = this.obstacles.filter((o) => o !== impact.gate);
-      this.player.y = clamp(impact.gate.center, C.guidedHigh, C.guidedLow);
-      this.grace = 1.6;
-      this.pass(impact.gate);
-      this.emit("continue");
-      return;
+    if (this.intro && !before) {
+      this.movePlayer(dt, level);
+      const call = this.practiceCall;
+      if (
+        call === "high"
+          ? level >= 0.7 && this.player.y <= 190
+          : level <= 0.15 && this.player.y >= 310
+      )
+        this.intro.matched = call;
     }
-    if (before !== this.countdown) this.emit("countdown", this.countdown);
+    const pause = this.intro ?? this.impact;
+    pause.age += dt;
+    const count = this.countdown;
+    if (count === before) return;
+    if (count) return this.emit("countdown", count);
+
+    if (this.intro) {
+      this.intro = null;
+      this.player.y = 255;
+      this.player.vy = 0;
+    } else {
+      const { gate } = this.impact;
+      this.impact = null;
+      this.obstacles = this.obstacles.filter((o) => o !== gate);
+      this.player.y = clamp(gate.center, C.guidedHigh, C.guidedLow);
+      this.grace = 1.6;
+      this.pass(gate);
+    }
+    this.emit("continue");
   }
   update(dt, level) {
     if (!this.alive || this.won) return;
-    if (this.impact) return this.recover(dt);
+    if (this.intro || this.impact) return this.updateBreak(dt, level);
     this.time += dt;
     this.timeline();
     if (this.interlude || this.won) return;

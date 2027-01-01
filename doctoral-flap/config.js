@@ -19,6 +19,7 @@ export const CONFIG = Object.freeze({
   guidedHigh: 125,
   guidedLow: 370,
   calibrationSeconds: 2.5,
+  practiceCueSeconds: 4,
   impactSeconds: 1.6,
   countdownSeconds: 3,
 });

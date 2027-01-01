@@ -96,7 +96,7 @@ export class AudioEngine {
       this.next = this.context?.currentTime || 0;
     }
     this.mode = mode;
-    this.musicPaused = mode === "mail" || mode === "impact";
+    this.musicPaused = mode === "mail" || mode === "break";
     this.microphone = microphone;
     this.chapter = chapter;
     this.silent = ["calibration", "permission", "hidden"].includes(mode);

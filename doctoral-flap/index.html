@@ -255,8 +255,13 @@
           <div id="special" hidden>
             <b id="special-title"></b><span id="special-tip"></span>
           </div>
+          <div id="practice" role="status" aria-atomic="true" hidden>
+            <span id="practice-step"></span>
+            <strong id="practice-tip"></strong>
+            <i id="practice-progress" aria-hidden="true"></i>
+          </div>
           <div id="countdown" role="status" aria-atomic="true" hidden>
-            <span>Vi fortsätter om</span>
+            <span id="count-label">Vi fortsätter om</span>
             <strong id="count"></strong>
           </div>
           <div id="interlude" hidden role="status">
@@ -304,7 +309,12 @@
             </section>
             <section id="ready-panel" class="panel ready-panel" hidden>
               <div id="ready-mode" class="eyebrow">EN KORT PROVFLYGNING</div>
-              <h2>Redo för <em>akademin?</em></h2>
+              <h2 id="ready-title">Redo för <em>akademin?</em></h2>
+              <div id="party-guide" hidden>
+                <h2>Hela salen styr <em>Johanna!</em></h2>
+                <p><b>ROPA!</b> ↑ Johanna stiger</p>
+                <p><b>TYST!</b> ↓ Johanna sjunker</p>
+              </div>
               <p id="ready-instruction"></p>
               <p class="small" id="ready-hint">
                 Prova här. Du får sedan tio sekunders uppvärmning utan risk att

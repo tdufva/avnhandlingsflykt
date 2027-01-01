@@ -120,7 +120,7 @@ function soundtrack() {
   if (state === "MICROPHONE_PERMISSION") return "permission";
   if (state === "WON") return "ceremony";
   if (state !== "PLAYING") return "menu";
-  if (game.impact) return "impact";
+  if (game.impact || game.intro) return "break";
   if (game.finale === "mail") return "mail";
   if (game.finale === "celebration")
     return game.time - game.phaseAt > 1.55 ? "mail" : "ceremony";
@@ -262,16 +262,24 @@ function setMicBusy(busy) {
 }
 function ready() {
   game.reset(selectedMode());
+  const voice = settings.value.controlMode === "microphone";
+  $("ready-title").hidden = game.party;
+  $("party-guide").hidden = !game.party;
+  $("begin").textContent = game.party
+    ? "Öva tillsammans ↗"
+    : "Börja avhandlingen ↗";
   $("ready-mode").textContent = MODES[game.mode][0] + " · Provflygning";
   $("ready-hint").textContent = game.party
-    ? "Hela salen styr i 90 sekunder. Vid en krock stannar klockan. Vi räknar ner från tre och flyger vidare."
+    ? "Vi övar först. Efter 3, 2, 1 börjar era 90 sekunder!"
     : game.mode === "voice"
       ? "Följ uppmaningarna efter tio sekunders övning. Bara ljudnivån räknas."
       : "Prova här. Du får sedan tio sekunders uppvärmning utan risk att krascha.";
   $("ready-skip").hidden = !settings.value.attempted || game.party;
   updateScore();
-  $("ready-instruction").textContent =
-    settings.value.controlMode === "microphone"
+  $("ready-instruction").hidden = game.party && voice;
+  $("ready-instruction").textContent = game.party
+    ? "Utan mikrofon? Håll inne för att stiga, släpp för att sjunka."
+    : voice
       ? "Kalibreringen är klar. Prata normalt för att sväva, högre för att stiga."
       : "Håll mellanslag, ↑ eller spelytan nedtryckt för att stiga. Släpp för att sjunka.";
   transition("READY");

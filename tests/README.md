@@ -51,6 +51,7 @@ Med `story.cjs` testas dessutom följande moment.
 - 27 fullständiga flygningar i tre lägen, på tre spelbredder och vid 25, 60 och 120 bilder per sekund. Karonkan ska nå målet vid 90 sekunder även om ingen säger något.
 - Alla kapitelgränser, bonus för tre perfekta passager, precis klarad lucka, fotnot, kaffekick och sex förvarnade händelser.
 - Samtliga sex röstuppmaningar i rätt ordning, två olika slut vid 100 %, e-postpausen och de tre sista frågorna.
+- Publikövningen prövas med simulerad röst och tangentbord. Fyra sekunder med stark röst följs av fyra sekunders tystnad och nedräkningen 3, 2, 1. Testerna kontrollerar höjd, återkoppling, paus samt att banan och spelklockan väntar på startsignalen.
 - Karonkalägets helskärm, stora publikskyltar, krockanimering och nedräkning kontrolleras på dator och mobil. Varje krock ska ge exakt tre steg före omstart. Varken avbrottet eller manuell paus under nedräkningen får förbruka speltid.
 - I Chromium kontrolleras även omstart utan uppvärmning, paus, båda svaren på postdoktorfrågan, mobil och stor skärm, kalibrering med simulerad rumsmikrofon och avslutad mikrofonström efter seger.
 

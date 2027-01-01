@@ -39,7 +39,9 @@ Alla tre lägen går också att spela med tangentbord eller pekskärm.
 
 Välj **Karonkaläge** och klicka på **Helskärm** eller tryck **F**. Om webbläsaren blockerar helskärm fyller spelet i stället fönstret. Avsluta helskärm med **F** eller **Esc**. Du kan pausa med **P** även under nedräkningen.
 
-Följ den stora skylten ovanför banan. Gult **ROPA!** betyder stark röst, blått **TYST!** betyder tystnad och grönt **PRATA!** betyder vanlig samtalston. Öva tillsammans under de första tio sekunderna.
+När alla är redo, välj **Öva tillsammans**. Ropa ”Heja Johanna!” när den gula skylten **ROPA!** visas. Johanna stiger. När den blå skylten **TYST!** visas blir hela salen tyst och Johanna sjunker. Övningskortet blir grönt när ni lyckas. Utan mikrofon kan du hålla inne mellanslag eller trycka på spelytan och sedan släppa.
+
+Ni har fyra sekunder på er för varje moment. Därefter räknar spelet automatiskt ner **3, 2, 1**, även om rummet är bullrigt. Först då börjar de 90 spelsekunderna. Följ skyltarna under flygningen. Grönt **PRATA!** betyder vanlig samtalston.
 
 Vid en krock flyger pappren i väg och hindret får en **RETUR!**-stämpel. Efter 1,6 sekunder visar spelet nästa uppmaning och räknar ner **3, 2, 1**. Banan och klockan står stilla under hela avbrottet. Räkna med 4,6 sekunder extra per krock.
 

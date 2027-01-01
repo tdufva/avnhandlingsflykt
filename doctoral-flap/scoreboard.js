@@ -30,40 +30,65 @@ function partyCall(game, gate) {
 }
 function audience(game, gate, voice) {
   const count = game.countdown;
-  const kind = game.impact
-    ? count
-      ? "ready"
-      : "impact"
-    : partyCall(game, gate);
+  const practice = game.practiceCall;
+  const kind = count
+    ? "ready"
+    : game.impact
+      ? "impact"
+      : (practice ?? partyCall(game, gate));
   const [word, keys] = calls[kind];
   if ($("audience").dataset.call !== kind) $("audience").dataset.call = kind;
   put("audience-word", word);
   let note = cue(game, gate);
-  if (game.impact) {
+  let phase =
+    game.finale === "defence" ? "Disputation" : CHAPTERS[game.chapter].name;
+  if (game.impact) phase = "Klockan står still";
+  if (game.intro) phase = "Publikövning";
+  if (count) {
+    const next = game.obstacles.find(
+      (o) => !o.passed && o !== game.impact?.gate,
+    );
+    note = "Efter ettan · " + calls[partyCall(game, next)][0];
+    put("count-label", game.intro ? "Vi startar om" : "Vi fortsätter om");
+    put("count", String(count));
+  } else if (practice) {
+    const high = practice === "high";
+    note = high
+      ? "Alla på en gång! ”Heja Johanna!”"
+      : "Nu blir hela salen tyst.";
+    const matched = game.intro.matched === practice;
+    const panel = $("practice");
+    if (panel.dataset.call !== practice) panel.dataset.call = practice;
+    panel.classList.toggle("matched", matched);
+    put("practice-step", high ? "Övning 1 / 2" : "Övning 2 / 2");
+    put(
+      "practice-tip",
+      high
+        ? matched
+          ? "Bra! Hon lyfter!"
+          : "Ropa så lyfter hon!"
+        : matched
+          ? "Bra! Hon sjunker!"
+          : "Låt henne sjunka!",
+    );
+    const progress =
+      (game.intro.age - (high ? 0 : CONFIG.practiceCueSeconds)) /
+      CONFIG.practiceCueSeconds;
+    $("practice-progress").style.transform =
+      "scaleX(" + Math.max(0, progress) + ")";
+  } else if (game.impact) {
     note = game.impact.message;
-    if (count) {
-      const next = game.obstacles.find(
-        (o) => !o.passed && o !== game.impact.gate,
-      );
-      note = "Efter ettan · " + calls[partyCall(game, next)][0];
-    }
   } else if (game.stage === "warmup") {
+    phase =
+      "Uppvärmning · " + Math.ceil(CONFIG.warmupSeconds - game.time) + " s";
     note = {
-      high: "Öva tillsammans! Ta i med rösten.",
-      low: "Nu blir hela salen tyst.",
+      high: "Nu kör vi! Flyg upp över Arken!",
+      low: "Smyg förbi biblioteket.",
       normal: "Prata med vanlig röst.",
     }[kind];
   } else if (game.reversed) note = "Omvänt! Följ den stora skylten.";
   put("cue", note);
-  const phase = game.impact
-    ? "Klockan står still"
-    : game.stage === "warmup"
-      ? "Uppvärmning · " + Math.ceil(CONFIG.warmupSeconds - game.time) + " s"
-      : game.finale === "defence"
-        ? "Disputation"
-        : CHAPTERS[game.chapter].name;
   put("chapter", !voice && keys ? phase + " · " + keys : phase);
-  if (count) put("count", String(count));
   return kind === "high" || kind === "low" ? kind : "";
 }
 function instruction(game, voice, stage, gate) {
@@ -124,6 +149,7 @@ export function renderRun(game, state, voice) {
   const hall = running && game.party && !game.interlude;
   $("run-strip").classList.toggle("hall", hall);
   $("audience").hidden = !hall;
+  $("practice").hidden = !hall || !game.practiceCall;
   $("countdown").hidden = !running || !game.countdown;
   put("quiet", reversed ? "↑ Stig" : "↓ Sjunk");
   put("loud", reversed ? "↓ Sjunk" : "↑ Stig");
@@ -169,7 +195,10 @@ export function renderRun(game, state, voice) {
   const bonus = game.flow
     ? "Flyt ×2 · " + Math.ceil(game.flow) + " s"
     : game.streak + "/3 perfekta";
-  put("rewards", (game.footnote ? "¹ +1 liv · " : "") + bonus);
+  put(
+    "rewards",
+    game.intro ? "Speltid" : (game.footnote ? "¹ +1 liv · " : "") + bonus,
+  );
   if (game.interlude) {
     $("congrats").hidden = game.finale !== "celebration";
     $("mail").hidden = game.finale !== "mail";

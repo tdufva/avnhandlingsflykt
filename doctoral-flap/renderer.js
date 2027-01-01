@@ -279,6 +279,7 @@ export class Renderer {
     if (
       !this.reduced &&
       !this.game.impact &&
+      !this.game.countdown &&
       !["PAUSED", "GAME_OVER"].includes(state)
     )
       this.elapsed += dt;
@@ -291,6 +292,18 @@ export class Renderer {
       active,
     );
     if (active) {
+      if (g.intro) {
+        const portrait = this.width < 600;
+        const x = this.width * (portrait ? 0.52 : 0.25);
+        const y = portrait ? 125 + g.player.y * 0.71 : g.player.y;
+        this.researcher(
+          x,
+          y,
+          g.countdown ? 0.42 : level,
+          portrait ? 1.15 : 1.8,
+        );
+        return;
+      }
       if (g.won || g.finale === "celebration") {
         celebration(this);
         return;
@@ -341,7 +354,7 @@ export class Renderer {
       );
       thought(this);
     } else if (state === "READY") {
-      const mobile = this.narrow.matches;
+      const mobile = this.narrow.matches && !(g.party && this.width > 700);
       const x = this.width * (mobile ? 0.53 : 0.76);
       const y = mobile ? 54 + (g.player.y - 90) * 0.22 : g.player.y;
       this.researcher(x, y, level, mobile ? 0.85 : 1.55);

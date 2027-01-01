@@ -70,6 +70,43 @@ async function flightTests() {
   console.log(
     "PASS chapter boundaries, skip, perfect streak, near miss, footnote, coffee, six 5 s events with warning",
   );
+  const { CONFIG } = await import("../doctoral-flap/config.js");
+  for (const fps of [25, 60, 120]) {
+    events.length = 0;
+    game.reset("party");
+    const advance = (seconds, level) => {
+      for (let i = 0; i < fps * seconds; i++) game.update(1 / fps, level);
+      assert.equal(game.elapsed, 0);
+      assert.equal(game.remaining, 90);
+      assert.equal(game.score, 0);
+      assert.equal(game.distance, 0);
+      assert.equal(game.obstacles.length, 0);
+    };
+    assert.equal(game.practiceCall, "high");
+    advance(CONFIG.practiceCueSeconds, 1);
+    assert.equal(game.intro.matched, "high");
+    assert.equal(game.player.y, CONFIG.guidedHigh);
+    assert.equal(game.practiceCall, "low");
+    advance(CONFIG.practiceCueSeconds, 0);
+    assert.equal(game.intro.matched, "low");
+    assert.equal(game.player.y, CONFIG.guidedLow);
+    assert.equal(game.practiceCall, null);
+    for (const n of [3, 2, 1]) {
+      assert.equal(game.countdown, n);
+      advance(1, 1);
+      if (n > 1) assert.equal(game.player.y, CONFIG.guidedLow);
+    }
+    assert.deepEqual(
+      events.map((e) => e.data ?? e.name),
+      [3, 2, 1, "continue"],
+    );
+    assert.equal(game.intro, null);
+    game.update(1 / fps, 0);
+    assert(game.elapsed > 0);
+  }
+  console.log(
+    "PASS practice lift, descent, clock, initial countdown and launch",
+  );
   for (const mode of ["classic", "voice", "party"])
     for (const fps of [25, 60, 120])
       for (const width of [250, 1100, 1700]) {
@@ -132,8 +169,10 @@ async function flightTests() {
           assert(game.elapsed === 90 && game.misses > 0);
           const collisions = events.filter((e) => e.name === "setback");
           assert(collisions.length >= game.misses);
-          const recovery = events.filter((e) =>
-            ["setback", "countdown", "continue"].includes(e.name),
+          const recovery = events.filter(
+            (e) =>
+              e.time > 0 &&
+              ["setback", "countdown", "continue"].includes(e.name),
           );
           assert.equal(recovery.length, collisions.length * 5);
           for (let offset = 0; offset < recovery.length; offset += 5) {
@@ -290,6 +329,9 @@ async function uiTests() {
             });
             return window.room;
           };
+          window.roomLevel = 0;
+          AnalyserNode.prototype.getFloatTimeDomainData = (samples) =>
+            samples.fill(window.roomLevel);
         });
         await click("#start-mic");
         await page.waitForSelector("#calibration-next", { timeout: 3000 });
@@ -302,6 +344,14 @@ async function uiTests() {
             (await page.textContent("#calibration-instruction")).includes(hint),
           );
           if (hint === "GRATTIS JOHANNA") await shot("calibration");
+          await page.evaluate(
+            (value) => (window.roomLevel = value),
+            hint === "Hela salen"
+              ? 0
+              : hint === "Prata tillsammans"
+                ? 0.04
+                : 0.14,
+          );
           await click("#calibration-next");
           await tick(2600);
         }
@@ -309,10 +359,51 @@ async function uiTests() {
       } else await click("#start-keyboard");
       await tick(40);
       assert(await page.isHidden("#ready-skip"));
+      assert(await page.isVisible("#party-guide"));
       await shot("ready");
       await click("#begin");
-      await tick(2000);
       const sign = () => page.textContent("#audience-word");
+      await tick(200);
+      assert.equal(await sign(), "ROPA!");
+      assert(await page.isVisible("#practice"));
+      await shot("practice-shout");
+      if (width === 375) await page.keyboard.down("Space");
+      await tick(2000);
+      assert(await page.isVisible("#practice.matched"));
+      await shot("practice-high");
+      await click("#pause");
+      await tick(4000);
+      assert(await page.isHidden("#practice"));
+      await click("#resume");
+      assert.equal(await sign(), "ROPA!");
+      await tick(1800);
+      assert.equal(await sign(), "TYST!");
+      if (width === 375) await page.keyboard.up("Space");
+      else await page.evaluate(() => (window.roomLevel = 0));
+      await shot("practice-quiet");
+      await tick(2400);
+      assert(await page.isVisible("#practice.matched"));
+      await shot("practice-low");
+      await tick(1600);
+      assert(await page.isHidden("#practice"));
+      assert.match(await page.textContent("#count-label"), /Vi startar om/);
+      for (const n of [3, 2, 1]) {
+        assert(await page.isVisible("#countdown"));
+        assert.equal(await page.textContent("#count"), String(n));
+        assert.equal(await page.textContent("#party-clock"), "90 s");
+        assert.match(await page.textContent("#cue"), /ROPA!/);
+        if (n === 3) await shot("launch");
+        if (n === 2) {
+          await click("#pause");
+          await tick(4000);
+          await click("#resume");
+          assert.equal(await page.textContent("#count"), "2");
+        }
+        await tick(1000);
+      }
+      assert(await page.isHidden("#countdown"));
+      assert.equal(await page.textContent("#party-clock"), "90 s");
+      await tick(2000);
       assert.equal(await sign(), "ROPA!");
       await tick(2400);
       assert.equal(await sign(), "TYST!");
@@ -337,6 +428,7 @@ async function uiTests() {
       await shot("impact");
       const stopped = await page.textContent("#party-clock");
       await tick(1600);
+      assert.match(await page.textContent("#count-label"), /Vi fortsätter om/);
       for (const n of [3, 2, 1]) {
         assert(await page.isVisible("#countdown"));
         assert.equal(await page.textContent("#count"), String(n));
