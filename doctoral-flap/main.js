@@ -1,4 +1,5 @@
 import { chooseMode, selectedMode, renderRun } from "./scoreboard.js";
+import { projecting, toggleScreen, screenControls } from "./fullscreen.js";
 import { MODES } from "./story.js";
 import { Settings } from "./settings.js";
 import { Microphone } from "./microphone.js";
@@ -62,7 +63,11 @@ function event(type, data) {
   };
   if (tips[type]) announce(tips[type], type === "perfect" ? 1.1 : 2.1);
   if (["warning", "revision"].includes(type)) audio.effect("email");
-  if (type === "setback") audio.effect("paper");
+  if (type === "setback") {
+    noticeUntil = 0;
+    audio.effect("collision");
+  }
+  if (type === "countdown" || type === "continue") audio.effect(type);
   if (type === "special") audio.effect(data.id === "knit" ? "knit" : "sync");
   if (["flow", "save", "near", "defence"].includes(type))
     audio.effect("article");
@@ -72,7 +77,7 @@ function event(type, data) {
   }
   if (type === "won") {
     $("win-result").textContent = game.party
-      ? `Hela salen klarade disputationen på 90 sekunder! ${game.total} poäng · ${game.misses} små missöden · ${game.perfects} perfekta passager.`
+      ? `Hela salen klarade disputationen! 90 sekunder i luften · ${game.total} poäng · ${game.misses} små missöden · ${game.perfects} perfekta passager.`
       : `${game.passed} passager, varav ${game.perfects} perfekta. ${Math.round(game.elapsed)} sekunder i akademin.`;
     $("postdoc").hidden = $("postdoc-question").hidden = false;
     $("postdoc-result").hidden = true;
@@ -115,6 +120,7 @@ function soundtrack() {
   if (state === "MICROPHONE_PERMISSION") return "permission";
   if (state === "WON") return "ceremony";
   if (state !== "PLAYING") return "menu";
+  if (game.impact) return "impact";
   if (game.finale === "mail") return "mail";
   if (game.finale === "celebration")
     return game.time - game.phaseAt > 1.55 ? "mail" : "ceremony";
@@ -135,6 +141,10 @@ function transition(next) {
     "playing",
     ["PLAYING", "PAUSED", "GAME_OVER", "WON"].includes(next) ||
       (next === "SETTINGS" && returnState === "PAUSED"),
+  );
+  screenControls(
+    selectedMode() === "party",
+    document.body.classList.contains("playing"),
   );
   for (const [s, id] of Object.entries(panels))
     $(`${id}-panel`).hidden = s !== next;
@@ -254,7 +264,7 @@ function ready() {
   game.reset(selectedMode());
   $("ready-mode").textContent = MODES[game.mode][0] + " · Provflygning";
   $("ready-hint").textContent = game.party
-    ? "Hela salen styr Johanna i 90 sekunder. En krock ger en kort paus i luften."
+    ? "Hela salen styr i 90 sekunder. Vid en krock stannar klockan. Vi räknar ner från tre och flyger vidare."
     : game.mode === "voice"
       ? "Följ uppmaningarna efter tio sekunders övning. Bara ljudnivån räknas."
       : "Prova här. Du får sedan tio sekunders uppvärmning utan risk att krascha.";
@@ -442,6 +452,7 @@ async function closeSettings() {
   }
 }
 async function home() {
+  if (projecting()) toggleScreen();
   ++requestId;
   setMicBusy(false);
   mic.stop();
@@ -536,7 +547,10 @@ $("control-mode").addEventListener("change", (e) => {
   audioScene();
 });
 for (const radio of document.querySelectorAll('input[name="mode"]'))
-  radio.addEventListener("change", chooseMode);
+  radio.addEventListener("change", () => {
+    chooseMode();
+    screenControls(selectedMode() === "party", false);
+  });
 chooseMode();
 function begin(skip = false) {
   if (settings.value.controlMode === "microphone" && !mic.active)
@@ -574,6 +588,23 @@ function isForm(target) {
   );
 }
 document.addEventListener("keydown", (e) => {
+  if (e.code === "Escape" && projecting()) {
+    if (!e.repeat) toggleScreen();
+    return;
+  }
+  if (
+    e.code === "KeyF" &&
+    !e.repeat &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey &&
+    !e.target.closest?.("input:not([type=radio]),select,textarea") &&
+    !$("fullscreen").hidden
+  ) {
+    e.preventDefault();
+    toggleScreen();
+    return;
+  }
   if (["Escape", "KeyP"].includes(e.code) && !e.repeat) {
     if (state === "PLAYING") transition("PAUSED");
     else if (state === "PAUSED") transition("PLAYING");

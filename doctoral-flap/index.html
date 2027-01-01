@@ -49,6 +49,24 @@
           <span id="record">Personbästa 0 %</span>
         </div>
         <button
+          id="fullscreen"
+          class="text-button"
+          aria-pressed="false"
+          aria-keyshortcuts="F"
+          hidden
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+          >
+            <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
+          </svg>
+          <span>Helskärm</span>
+        </button>
+        <button
           id="start-settings"
           class="text-button gear"
           aria-label="Inställningar"
@@ -206,6 +224,17 @@
           <span id="level-percent" aria-hidden="true">0 %</span>
         </div>
         <div id="run-strip" hidden>
+          <div id="audience" hidden role="status" aria-atomic="true">
+            <svg viewBox="0 0 100 90" aria-hidden="true">
+              <path fill="currentColor" d="M4 31h18L48 9v72L22 59H4z" />
+              <g stroke="currentColor" stroke-width="8" fill="none">
+                <path class="wave" d="M60 28q14 17 0 34" />
+                <path class="loud-wave" d="M73 16q26 29 0 58M85 5q35 40 0 80" />
+                <path class="mute" d="M60 29l32 32m0-32L60 61" />
+              </g>
+            </svg>
+            <span id="audience-word"></span>
+          </div>
           <strong id="book-part"></strong>
           <span id="cue" aria-live="polite"></span>
           <span id="rewards"></span>
@@ -225,6 +254,10 @@
           ></div>
           <div id="special" hidden>
             <b id="special-title"></b><span id="special-tip"></span>
+          </div>
+          <div id="countdown" role="status" aria-atomic="true" hidden>
+            <span>Vi fortsätter om</span>
+            <strong id="count"></strong>
           </div>
           <div id="interlude" hidden role="status">
             <div id="congrats" hidden>

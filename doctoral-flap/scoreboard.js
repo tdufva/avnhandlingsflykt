@@ -11,6 +11,61 @@ export function selectedMode() {
 export function chooseMode() {
   put("mode-hint", MODES[selectedMode()][1]);
 }
+const calls = {
+  high: ["ROPA!", "Håll inne"],
+  low: ["TYST!", "Släpp"],
+  normal: ["PRATA!", "Korta tryck"],
+  cheer: ["APPLÅDER!", ""],
+  impact: ["OJ!", ""],
+  ready: ["REDO?", ""],
+};
+function partyCall(game, gate) {
+  if (game.stage === "warmup")
+    return game.time < 3 ? "high" : game.time < 6 ? "low" : "normal";
+  if (!gate) return game.finale === "defence" ? "cheer" : "normal";
+  // Give the whole room one stable command per gap, even if a voice wavers.
+  if (Math.abs(gate.base - 250) < 60) return "normal";
+  const rise = gate.base < 250;
+  return rise !== game.reversed ? "high" : "low";
+}
+function audience(game, gate, voice) {
+  const count = game.countdown;
+  const kind = game.impact
+    ? count
+      ? "ready"
+      : "impact"
+    : partyCall(game, gate);
+  const [word, keys] = calls[kind];
+  if ($("audience").dataset.call !== kind) $("audience").dataset.call = kind;
+  put("audience-word", word);
+  let note = cue(game, gate);
+  if (game.impact) {
+    note = game.impact.message;
+    if (count) {
+      const next = game.obstacles.find(
+        (o) => !o.passed && o !== game.impact.gate,
+      );
+      note = "Efter ettan · " + calls[partyCall(game, next)][0];
+    }
+  } else if (game.stage === "warmup") {
+    note = {
+      high: "Öva tillsammans! Ta i med rösten.",
+      low: "Nu blir hela salen tyst.",
+      normal: "Prata med vanlig röst.",
+    }[kind];
+  } else if (game.reversed) note = "Omvänt! Följ den stora skylten.";
+  put("cue", note);
+  const phase = game.impact
+    ? "Klockan står still"
+    : game.stage === "warmup"
+      ? "Uppvärmning · " + Math.ceil(CONFIG.warmupSeconds - game.time) + " s"
+      : game.finale === "defence"
+        ? "Disputation"
+        : CHAPTERS[game.chapter].name;
+  put("chapter", !voice && keys ? phase + " · " + keys : phase);
+  if (count) put("count", String(count));
+  return kind === "high" || kind === "low" ? kind : "";
+}
 function instruction(game, voice, stage, gate) {
   const round = `${Math.floor(game.passed / 2) + 1}/${CONFIG.guidedPairs}`;
   if (stage === "warmup")
@@ -52,11 +107,9 @@ function cue(game, gate) {
   if (game.finale === "rework")
     return 100 - game.score + " % kvar att skriva om!";
   if (game.stage === "warmup")
-    return game.party
-      ? "Hela salen! Prova högt och tyst."
-      : game.mode === "voice"
-        ? "Säg ”MIN FORSKNING ÄR VIKTIG!”"
-        : "Hitta balansen och prova att sväva.";
+    return game.mode === "voice"
+      ? "Säg ”MIN FORSKNING ÄR VIKTIG!”"
+      : "Hitta balansen och prova att sväva.";
   if (game.mode !== "classic" && gate) {
     if (game.reversed) return "Omvänt! Följ pilen i det gula fältet.";
     return (game.party ? "Alla! " : "") + gate.def.cue;
@@ -68,10 +121,17 @@ export function renderRun(game, state, voice) {
     stage = game.stage,
     gate = game.next;
   const reversed = running && game.reversed;
+  const hall = running && game.party && !game.interlude;
+  $("run-strip").classList.toggle("hall", hall);
+  $("audience").hidden = !hall;
+  $("countdown").hidden = !running || !game.countdown;
   put("quiet", reversed ? "↑ Stig" : "↓ Sjunk");
   put("loud", reversed ? "↓ Sjunk" : "↑ Stig");
   let target = "";
-  if (
+  if (hall) {
+    const call = audience(game, gate, voice);
+    if (voice) target = call;
+  } else if (
     running &&
     voice &&
     !game.interlude &&
@@ -85,7 +145,7 @@ export function renderRun(game, state, voice) {
   if (bar.dataset.target !== target) bar.dataset.target = target;
   $("run-strip").hidden = !running;
   $("interlude").hidden = !running || !game.interlude;
-  $("special").hidden = !running || !game.special;
+  $("special").hidden = !running || !game.special || !!game.impact;
   if (!running) {
     put(
       "chapter",
@@ -95,13 +155,15 @@ export function renderRun(game, state, voice) {
     );
     return;
   }
-  put("chapter", instruction(game, voice, stage, gate));
+  if (!hall) {
+    put("chapter", instruction(game, voice, stage, gate));
+    put("cue", cue(game, gate));
+  }
   const ch = CHAPTERS[game.chapter];
   if ($("book-part").textContent !== ch.name) {
     put("book-part", ch.name);
     $("book-part").style.backgroundColor = ch.ink;
   }
-  put("cue", cue(game, gate));
   $("party-clock").hidden = !game.party;
   if (game.party) put("party-clock", game.remaining + " s");
   const bonus = game.flow

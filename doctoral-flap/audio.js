@@ -65,7 +65,7 @@ export class AudioEngine {
     for (const [bus, target] of [
       [
         this.music,
-        !this.silent && this.mode !== "mail" && s.musicEnabled
+        !this.silent && !this.musicPaused && s.musicEnabled
           ? s.musicVolume * 0.24 * attenuation
           : 0,
       ],
@@ -96,6 +96,7 @@ export class AudioEngine {
       this.next = this.context?.currentTime || 0;
     }
     this.mode = mode;
+    this.musicPaused = mode === "mail" || mode === "impact";
     this.microphone = microphone;
     this.chapter = chapter;
     this.silent = ["calibration", "permission", "hidden"].includes(mode);
@@ -155,11 +156,7 @@ export class AudioEngine {
     };
   }
   schedule() {
-    if (
-      !this.context ||
-      this.context.state !== "running" ||
-      this.mode === "mail"
-    )
+    if (!this.context || this.context.state !== "running" || this.musicPaused)
       return;
     const now = this.context.currentTime;
     if (this.next < now) this.next = now;
@@ -204,7 +201,9 @@ export class AudioEngine {
       return;
     const t = this.context.currentTime,
       b = this.effects;
-    if (["pass", "paper", "restart", "supervisor"].includes(kind)) {
+    if (kind === "countdown" || kind === "continue") {
+      this.tone(kind === "countdown" ? 490 : 980, t, 0.16, b, "triangle", 0.4);
+    } else if (["pass", "paper", "restart", "supervisor"].includes(kind)) {
       this.noise(t, kind === "supervisor" ? 0.2 : 0.09);
       this.tone(650, t, 0.035, b, "triangle", 0.14);
     } else if (kind === "collision") {

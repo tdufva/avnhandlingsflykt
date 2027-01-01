@@ -128,7 +128,23 @@ async function flightTests() {
           roles.slice(-3),
           DEFENCE.map((v) => v.title),
         );
-        if (game.party) assert(game.elapsed === 90 && game.misses > 0);
+        if (game.party) {
+          assert(game.elapsed === 90 && game.misses > 0);
+          const collisions = events.filter((e) => e.name === "setback");
+          assert(collisions.length >= game.misses);
+          const recovery = events.filter((e) =>
+            ["setback", "countdown", "continue"].includes(e.name),
+          );
+          assert.equal(recovery.length, collisions.length * 5);
+          for (let offset = 0; offset < recovery.length; offset += 5) {
+            const sequence = recovery.slice(offset, offset + 5);
+            assert.deepEqual(
+              sequence.map((e) => e.data ?? e.name),
+              ["setback", 3, 2, 1, "continue"],
+            );
+            assert(sequence.every((e) => e.time === sequence[0].time));
+          }
+        }
         const firstSet = events.filter((e) => e.name === "special").slice(0, 6);
         assert.equal(
           new Set(firstSet.map((e) => e.data.id)).size,
@@ -182,6 +198,18 @@ async function uiTests() {
       await page.goto(base);
       await page.evaluate(() => document.fonts.ready);
       const tick = (ms) => page.evaluate((ms) => window.advance(ms), ms);
+      const activeTime = (ms) =>
+        page.evaluate((ms) => {
+          let budget = ms + 120000;
+          const sign = document.querySelector("#audience");
+          while (ms > 0 && budget > 0) {
+            const step = Math.min(ms, 40);
+            if (!["ready", "impact"].includes(sign.dataset.call)) ms -= step;
+            window.advance(step);
+            budget -= step;
+          }
+          if (ms > 0) throw Error("Stuck in recovery");
+        }, ms);
       const click = async (selector) => {
         assert(await page.isVisible(selector), selector + " must be visible");
         await page.evaluate((s) => document.querySelector(s).click(), selector);
@@ -209,6 +237,7 @@ async function uiTests() {
       };
       await tick(40);
       await click('[value="voice"]');
+      assert(await page.isHidden("#fullscreen"));
       await click("#start-keyboard");
       await page.waitForSelector("#begin", { state: "visible", timeout: 3000 });
       await tick(40);
@@ -225,6 +254,29 @@ async function uiTests() {
       await click("#pause");
       await click("#pause-home");
       await click('[value="party"]');
+      await click("#fullscreen");
+      await page.waitForSelector("html.projecting", {
+        state: "attached",
+        timeout: 3000,
+      });
+      assert.equal(
+        await page.evaluate(
+          () => document.fullscreenElement === document.documentElement,
+        ),
+        true,
+      );
+      await click("#start-settings");
+      await tick(40);
+      assert(
+        await page.locator("#settings-close").evaluate((button) => {
+          const { x, y, width, height } = button.getBoundingClientRect();
+          return button.contains(
+            document.elementFromPoint(x + width / 2, y + height / 2),
+          );
+        }),
+      );
+      await click("#settings-close");
+      await tick(40);
       if (width === 1280) {
         await page.evaluate(() => {
           navigator.mediaDevices.enumerateDevices = async () => [
@@ -249,6 +301,7 @@ async function uiTests() {
           assert(
             (await page.textContent("#calibration-instruction")).includes(hint),
           );
+          if (hint === "GRATTIS JOHANNA") await shot("calibration");
           await click("#calibration-next");
           await tick(2600);
         }
@@ -256,29 +309,86 @@ async function uiTests() {
       } else await click("#start-keyboard");
       await tick(40);
       assert(await page.isHidden("#ready-skip"));
+      await shot("ready");
       await click("#begin");
-      await tick(39000);
+      await tick(2000);
+      const sign = () => page.textContent("#audience-word");
+      assert.equal(await sign(), "ROPA!");
+      await tick(2400);
+      assert.equal(await sign(), "TYST!");
+      await tick(3600);
+      assert.equal(await sign(), "PRATA!");
+      await tick(3800);
+      assert.equal(await sign(), "ROPA!");
+      const size = await page
+        .locator("#audience-word")
+        .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      assert(size >= (width === 1280 ? 85 : 40));
+      assert.equal(
+        await page.evaluate(
+          () => document.querySelector("#stage").getBoundingClientRect().bottom,
+        ),
+        width === 1280 ? 900 : 794,
+      );
+      await shot("loud");
+      await tick(1600);
+      assert.deepEqual(errors, []);
+      assert.equal(await sign(), "OJ!");
+      await shot("impact");
+      const stopped = await page.textContent("#party-clock");
+      await tick(1600);
+      for (const n of [3, 2, 1]) {
+        assert(await page.isVisible("#countdown"));
+        assert.equal(await page.textContent("#count"), String(n));
+        assert.equal(await page.textContent("#party-clock"), stopped);
+        if (n === 3) {
+          await shot("three");
+          await click("#pause");
+          assert(await page.isHidden("#countdown"));
+          await tick(2000);
+          await click("#resume");
+          assert.equal(await page.textContent("#count"), "3");
+        }
+        await tick(1000);
+      }
+      assert(await page.isHidden("#countdown"));
+      assert.equal(await sign(), "TYST!");
+      await tick(400);
+      await shot("quiet");
+      await click("#fullscreen");
+      await page.waitForSelector("html:not(.projecting)", {
+        state: "attached",
+        timeout: 3000,
+      });
+      await tick(40);
+      await shot("window");
+      await page.keyboard.press("f");
+      await page.waitForSelector("html.projecting", {
+        state: "attached",
+        timeout: 3000,
+      });
+      await activeTime(25160);
       assert(await page.isVisible("#special"));
       await shot("warning");
       await click("#pause");
       await tick(1500);
       await click("#resume");
-      await tick(3240);
+      await activeTime(3240);
       assert.match(await page.textContent("#party-clock"), /48 s/);
       await shot("event");
-      await tick(23520);
+      await activeTime(23520);
       assert(await page.isVisible("#congrats"));
       await shot("confetti");
-      await tick(3000);
+      await activeTime(3000);
       assert(await page.isVisible("#mail"));
       assert.match(await page.textContent("#score"), /93 %/);
       await shot("mail");
-      await tick(12000);
+      await activeTime(10500);
       assert.match(await page.textContent("#cue"), /Opponent/);
       await shot("defence");
-      await tick(9200);
+      await activeTime(10600);
       assert(await page.isHidden("#win-panel"));
-      await tick(120);
+      await activeTime(320);
       assert(await page.isVisible("#win-panel"));
       assert.match(await page.textContent("#win-result"), /90 sekunder/);
       await shot("win");
@@ -287,6 +397,10 @@ async function uiTests() {
       await click(width === 375 ? "#yes" : "#of-course");
       assert(await page.isVisible("#postdoc-result"));
       await click("#win-home");
+      await page.waitForSelector("html:not(.projecting)", {
+        state: "attached",
+        timeout: 3000,
+      });
       assert(await page.isVisible("#start-panel"));
       assert.match(await page.textContent("#record"), /0 %/);
       await page.close();

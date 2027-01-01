@@ -44,7 +44,7 @@ export class Game {
       this.player.r;
     this.mixedStart = null;
     this.flow = this.slow = this.coffee = this.grace = 0;
-    this.recoverUntil = 0;
+    this.impact = null;
     this.streak = this.perfects = this.misses = this.defended = 0;
     this.footnote = false;
     this.alive = true;
@@ -87,6 +87,10 @@ export class Game {
   get next() {
     return this.obstacles.find((o) => !o.passed);
   }
+  get countdown() {
+    if (!this.impact || this.impact.age < C.impactSeconds) return 0;
+    return Math.ceil(C.impactSeconds + C.countdownSeconds - this.impact.age);
+  }
   get stage() {
     if (this.time < C.warmupSeconds) return "warmup";
     if (this.passed < guidedCount) return this.passed % 2 ? "low" : "high";
@@ -116,11 +120,15 @@ export class Game {
   }
   movePlayer(dt, level, practice = false) {
     const p = this.player;
-    if (this.time < this.recoverUntil) return;
     if (this.reversed) level = clamp(2 * HOVER - level, 0, 1);
     // Quicker response when changing direction after coffee, with less drift.
     const response = this.coffee ? 1.8 : 1;
     const neutral = this.mode !== "classic" && Math.abs(level - HOVER) < 0.12;
+    // Let a roomful of voices hold one steady instruction for a middle gate.
+    const target = this.party && !practice && neutral ? this.next : null;
+    if (target && Math.abs(target.base - 250) < 60) {
+      level = clamp(HOVER + (p.y - target.base) * 0.009, 0, 1);
+    }
     p.vy = clamp(
       (p.vy + (C.gravity - level * C.riseStrength) * dt * response) *
         Math.exp(-(neutral ? 5 : 1.6) * dt * response),
@@ -315,7 +323,7 @@ export class Game {
     this.obstacles = [];
     this.bonuses = [];
     this.flow = this.slow = this.coffee = this.grace = this.streak = 0;
-    this.recoverUntil = 0;
+    this.impact = null;
     this.player.y = 250;
     this.player.vy = 0;
     if (phase === "mail") this.score = 93;
@@ -367,7 +375,7 @@ export class Game {
     if (this.passed === guidedCount) this.mixedStart = this.time;
     if (this.finale === "defence") {
       this.defended++;
-      this.emit("pass", o);
+      if (!o.hit) this.emit("pass", o);
       if (this.defended === DEFENCE.length && !this.party) this.enter("won");
       return;
     }
@@ -404,25 +412,51 @@ export class Game {
     this.addScore(["points", "coffee"].includes(def.effect) ? 3 : 1);
   }
   hit(o) {
-    if (this.protected) return;
+    if (this.protected || this.impact) return;
     if (o?.hit) return;
     if (!this.footnote && !this.party) return this.die(o?.def.id ?? "boundary");
     if (o) o.hit = true;
-    if (this.footnote) {
-      this.footnote = false;
-      this.emit("save");
-    } else {
-      this.react(1, SETBACKS[this.misses++ % SETBACKS.length], 1.6);
-      this.recoverUntil = this.time + 0.55;
-      this.emit("setback");
-    }
     this.streak = 0;
+    this.player.vy = 0;
+    const saved = this.footnote;
+    this.footnote = false;
+    if (this.party && o) {
+      this.impact = {
+        gate: o,
+        age: 0,
+        message: saved
+          ? "Räddad av en fotnot!"
+          : SETBACKS[this.misses++ % SETBACKS.length],
+      };
+      this.reaction = null;
+      this.bonuses = this.bonuses.filter((b) => b.gate !== o);
+      this.emit("setback");
+      return;
+    }
     this.grace = 1.6;
     this.player.y = o?.center ?? this.next?.center ?? 250;
-    this.player.vy = 0;
+    this.emit("save");
+  }
+  recover(dt) {
+    // Wall time advances here. All course clocks, including specials and the
+    // dissertation deadline, stay still until the last full second has elapsed.
+    const before = this.countdown;
+    const impact = this.impact;
+    impact.age += dt;
+    if (impact.age + 1e-8 >= C.impactSeconds + C.countdownSeconds) {
+      this.impact = null;
+      this.obstacles = this.obstacles.filter((o) => o !== impact.gate);
+      this.player.y = clamp(impact.gate.center, C.guidedHigh, C.guidedLow);
+      this.grace = 1.6;
+      this.pass(impact.gate);
+      this.emit("continue");
+      return;
+    }
+    if (before !== this.countdown) this.emit("countdown", this.countdown);
   }
   update(dt, level) {
     if (!this.alive || this.won) return;
+    if (this.impact) return this.recover(dt);
     this.time += dt;
     this.timeline();
     if (this.interlude || this.won) return;
@@ -485,7 +519,7 @@ export class Game {
         })
       ) {
         this.hit(o);
-        if (!this.alive) return;
+        if (!this.alive || this.impact) return;
       }
     }
     for (const b of this.bonuses) {

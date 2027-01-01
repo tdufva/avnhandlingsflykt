@@ -222,9 +222,65 @@ export class Renderer {
     this.rect(x - width / 2, y - 10, width, 20, P.cream);
     this.caption(text, x, y, width);
   }
+  impact() {
+    const { game: g, ctx: c } = this;
+    const { gate, age } = g.impact;
+    const t = Math.min(1, age / C.impactSeconds);
+    const x = g.player.x;
+    const y = g.player.y;
+    // A red correction stamp, a burst of loose pages and a bounce back to the gap.
+    const bounce = this.reduced
+      ? 0
+      : Math.sin(Math.PI * t) * Math.exp(-1.6 * t);
+    const lift = this.reduced ? Number(t === 1) : t * t * (3 - 2 * t);
+    const direction = y > gate.center ? -1 : 1;
+    const py = y + (gate.center - y) * lift + direction * bounce * 85;
+    const px = x - Math.min(95, x * 0.48) * bounce;
+    if (!g.countdown) {
+      c.save();
+      c.globalAlpha = Math.min(1, (1 - t) * 4);
+      if (!this.reduced) {
+        for (let i = 0; i < 14; i++) {
+          const angle = i * 2.4 - 1.4;
+          const speed = 100 + (i % 5) * 55;
+          this.paper(
+            x + 30 + Math.cos(angle) * speed * age,
+            y + (Math.sin(angle) * speed - 152) * age + 200 * age * age,
+            20 + (i % 3) * 6,
+            31 + (i % 3) * 6,
+            angle + age * (i % 2 ? 4 : -3),
+          );
+        }
+      }
+      const stampX = Math.min(this.width - 83, x + 105);
+      c.translate(stampX, y);
+      c.rotate(-0.16);
+      const scale = this.reduced ? 1 : 1 + Math.max(0, 1 - t * 6) * 0.8;
+      c.scale(scale, scale);
+      this.rect(-80, -30, 160, 60, P.cream, P.red);
+      this.rect(-76, -26, 152, 52, P.cream, P.red);
+      this.caption("RETUR!", 0, 0, 142, "45px Anton", 45, P.red);
+      c.restore();
+    }
+    c.save();
+    c.translate(px, py);
+    c.rotate(direction * bounce * 0.73);
+    this.researcher(
+      0,
+      0,
+      0.42,
+      flightScale * (1 + bounce * 0.38),
+      t < 0.53 ? 4 : 1,
+    );
+    c.restore();
+  }
   draw(state, level, dt) {
     if (state === "START" || !this.scale) return;
-    if (!this.reduced && !["PAUSED", "GAME_OVER"].includes(state))
+    if (
+      !this.reduced &&
+      !this.game.impact &&
+      !["PAUSED", "GAME_OVER"].includes(state)
+    )
       this.elapsed += dt;
     const c = this.ctx;
     c.setTransform(this.dpr * this.scale, 0, 0, this.dpr * this.scale, 0, 0);
@@ -240,8 +296,22 @@ export class Renderer {
         return;
       }
       if (g.finale === "mail") return;
-      g.obstacles.forEach((o) => printObstacle(this, o));
+      g.obstacles.forEach((o) => {
+        if (o === g.impact?.gate) {
+          const t = Math.min(1, g.impact.age / C.impactSeconds);
+          c.save();
+          c.globalAlpha = 1 - t * t;
+          if (!this.reduced)
+            c.translate(95 * t * t + Math.sin(39 * t) * 12 * (1 - t), 0);
+          printObstacle(this, o);
+          c.restore();
+        } else printObstacle(this, o);
+      });
       g.bonuses.forEach((b) => printBonus(this, b));
+      if (g.impact) {
+        this.impact();
+        return;
+      }
       if (g.protected)
         this.circle(
           g.player.x,

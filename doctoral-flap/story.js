@@ -8,7 +8,7 @@ export const MODES = {
   ],
   party: [
     "Karonkaläge",
-    "Hela salen styr tillsammans i 90 sekunder. Alla kommer i mål!",
+    "Hela salen styr i 90 sekunder. Tryck F för helskärm. Alla kommer i mål!",
   ],
 };
 

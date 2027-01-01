@@ -31,9 +31,17 @@ Alla importer, stilmallar och ikoner använder relativa sökvägar. Ingen server
 
 - **Klassiskt** ger fri flygning mellan rörliga luckor efter inledningen. Undvik både taket och marken.
 - **Röstutmaning** låter dig övertyga finansiärerna, smyga förbi handledaren och försvara din teori. Följ pilen i det gula fältet. Orden är förslag och du kan lika gärna nynna. Vid stark röst och tystnad planar Johanna ut vid en säker höjd.
-- **Karonkaläge** använder en gemensam mikrofon. Ställ den så att hela salen hörs och kalibrera tillsammans. Alla når målet efter 90 sekunders aktiv speltid, inklusive slutscenen. Krockar ger tillfälliga avbrott och en kommentar från Johanna. Poängen räknas för hela salen. Karonkan ändrar inte personbästat.
+- **Karonkaläge** använder en gemensam mikrofon. Ställ den så att hela salen hörs och kalibrera tillsammans. Alla når målet efter 90 sekunders aktiv speltid, inklusive slutscenen. Poängen räknas för hela salen. Karonkan ändrar inte personbästat.
 
 Alla tre lägen går också att spela med tangentbord eller pekskärm.
+
+## Visa karonkan på stor skärm
+
+Välj **Karonkaläge** och klicka på **Helskärm** eller tryck **F**. Om webbläsaren blockerar helskärm fyller spelet i stället fönstret. Avsluta helskärm med **F** eller **Esc**. Du kan pausa med **P** även under nedräkningen.
+
+Följ den stora skylten ovanför banan. Gult **ROPA!** betyder stark röst, blått **TYST!** betyder tystnad och grönt **PRATA!** betyder vanlig samtalston. Öva tillsammans under de första tio sekunderna.
+
+Vid en krock flyger pappren i väg och hindret får en **RETUR!**-stämpel. Efter 1,6 sekunder visar spelet nästa uppmaning och räknar ner **3, 2, 1**. Banan och klockan står stilla under hela avbrottet. Räkna med 4,6 sekunder extra per krock.
 
 ## Spela
 
@@ -41,7 +49,7 @@ Alla tre lägen går också att spela med tangentbord eller pekskärm.
 - **Starta med mikrofon** öppnar kalibreringen. Webbläsaren kan be om behörighet när du väljer att testa eller starta mikrofonen. Kalibrera tystnad, normal röst och starkare röst. Varje mätning startas med en knapp så att instruktionen kan läsas i lugn och ro.
 - Tystnad ger fall, normal röst ger ungefärlig svävning och starkare röst ger stigkraft. Provflyg före start.
 - **Spela utan mikrofon**: håll mellanslag, uppåtpil, musknappen eller fingret på spelytan för att stiga. Släpp för att sjunka.
-- **P / Esc** pausar. Spelet pausar också när fönstret tappar fokus eller fliken döljs.
+- **P** pausar. Utanför helskärm fungerar också **Esc**. Spelet pausar också när fönstret tappar fokus eller fliken döljs.
 - De första tio sekunderna kan du prova styrningen utan att krascha. Sedan följer tre omgångar med en hög och en låg passage i varje. Prata högt genom den höga luckan och var tyst genom den låga. Med tangentbord eller pekskärm håller du inne och släpper när pilen vänder.
 - Mätaren ovanför spelet visar hur mycket lyft du får med vald känslighet. Sikta på 70–100 % för att stiga snabbt och 0–15 % för att sjunka. Det gula strecket vid 42 % visar nivån för att sväva.
 - Efter första försöket kan du hoppa över uppvärmningen i klassiskt läge och röstutmaningen. Karonkan har alltid samma speltid.
@@ -74,6 +82,7 @@ Endast inställningar och personbästa sparas i `localStorage`. Lagringsfel hind
 | Fil | Ansvar |
 | --- | --- |
 | `config.js` | Gravitation, lyftkraft, utjämning, hastighet, luckor och kalibreringstid |
+| `fullscreen.js` | Helskärm och reservläge för visning i fönster |
 | `main.js` | Tillstånd, skärmar, kalibrering, inmatning och koppling mellan moduler |
 | `game.js` | Tidsbaserad fysik, hinder, cirkel/rektangel-kollisioner, poäng och bonusar |
 | `story.js` | Spellägen, kapitel, repliker, händelser och disputation |

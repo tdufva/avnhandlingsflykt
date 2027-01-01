@@ -19,6 +19,8 @@ export const CONFIG = Object.freeze({
   guidedHigh: 125,
   guidedLow: 370,
   calibrationSeconds: 2.5,
+  impactSeconds: 1.6,
+  countdownSeconds: 3,
 });
 export const HOVER = CONFIG.gravity / CONFIG.riseStrength;
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
