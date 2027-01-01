@@ -1,6 +1,7 @@
 import { CONFIG as C } from "./config.js";
 import { printObstacle, printBonus } from "./prints.js";
 import { campusCollage } from "./campus.js";
+import { chapterPrint, specialPrint, celebration, thought } from "./collage.js";
 
 const P = {
   ink: "#171c47",
@@ -42,6 +43,7 @@ export class Renderer {
     this.campus = artwork("campus.webp");
     this.courtyard = artwork("courtyard.webp");
     this.sprite = artwork("researcher.webp");
+    this.reactions = artwork("reactions.webp");
     this.inks = P;
     this.objects = artwork("obstacles.webp");
     this.rewards = artwork("bonuses.webp");
@@ -55,12 +57,22 @@ export class Renderer {
     const box = this.canvas.getBoundingClientRect(),
       dpr = Math.min(devicePixelRatio || 1, 2);
     if (!box.height || !box.width) return;
-    this.canvas.width = box.width * dpr;
-    this.canvas.height = box.height * dpr;
+    const w = Math.round(box.width * dpr),
+      h = Math.round(box.height * dpr);
+    if (
+      this.scale &&
+      this.canvas.width === w &&
+      this.canvas.height === h &&
+      this.dpr === dpr
+    )
+      return false;
+    this.canvas.width = w;
+    this.canvas.height = h;
     this.scale = box.height / C.worldHeight;
     this.dpr = dpr;
     this.width = box.width / this.scale;
     this.game.resize(this.width);
+    return true;
   }
   rect(x, y, w, h, fill, stroke) {
     const c = this.ctx;
@@ -137,15 +149,23 @@ export class Renderer {
     this.rect(46, 57, 24, 21, this.dots);
     c.restore();
   }
-  background(distance) {
+  background(distance, active = false) {
     const w = this.width;
+    this.ctx.save();
+    if (active && this.game.effect === "turn") {
+      this.ctx.translate(0, 495);
+      this.ctx.scale(1, -1);
+    }
     campusCollage(this, distance);
+    if (active) chapterPrint(this, distance);
+    this.ctx.restore();
+    if (active) specialPrint(this);
     this.rect(0, 495, w, 15, P.ink);
     for (let x = -(distance * 0.5) % 28; x < w + 10; x += 28)
       this.line(x, 512, x + 13, 497, P.yellow, 10);
     this.rect(0, 495, w, 3, P.ink);
   }
-  researcher(x, y, level, scale = 1) {
+  researcher(x, y, level, scale = 1, pose = null) {
     const c = this.ctx;
     c.save();
     c.translate(x, y);
@@ -171,9 +191,26 @@ export class Renderer {
       this.circle(-3, -21, 35, P.cream);
       this.circle(-3, -21, 33, P.yellow);
       this.circle(1, -22, 32, this.dots);
-      c.drawImage(this.sprite, -61, -50, 120, 100);
+      if (pose !== null && this.reactions.naturalWidth) {
+        const row = pose >= 3;
+        c.drawImage(
+          this.reactions,
+          (pose % 3) * 561 + 1,
+          row ? 465 : 0,
+          559,
+          row ? 470 : 462,
+          -65,
+          -55,
+          130,
+          109,
+        );
+        if (pose === 3) {
+          this.caption("“", -45, -40, 32, "44px Anton", 35, P.blue);
+          this.caption("”", 38, -45, 32, "39px Anton", 35, P.red);
+        }
+      } else c.drawImage(this.sprite, -61, -50, 120, 100);
     } else this.circle(0, 0, 18, P.red, P.ink);
-    if (level > 0.8) {
+    if (level > 0.8 && pose === null) {
       this.rect(30, -49, 39, 19, P.cream);
       this.caption("[sic!]", 49, -39, 36, "15px Anton", 17, P.red);
     }
@@ -192,12 +229,20 @@ export class Renderer {
     const c = this.ctx;
     c.setTransform(this.dpr * this.scale, 0, 0, this.dpr * this.scale, 0, 0);
     const g = this.game;
-    const active = ["PLAYING", "PAUSED", "GAME_OVER"].includes(state);
-    this.background(this.reduced ? 0 : active ? g.distance : this.elapsed * 12);
+    const active = ["PLAYING", "PAUSED", "GAME_OVER", "WON"].includes(state);
+    this.background(
+      this.reduced ? 0 : active ? g.distance : this.elapsed * 12,
+      active,
+    );
     if (active) {
+      if (g.won || g.finale === "celebration") {
+        celebration(this);
+        return;
+      }
+      if (g.finale === "mail") return;
       g.obstacles.forEach((o) => printObstacle(this, o));
       g.bonuses.forEach((b) => printBonus(this, b));
-      if (g.flow)
+      if (g.protected)
         this.circle(
           g.player.x,
           g.player.y,
@@ -205,19 +250,26 @@ export class Renderer {
           "#ffca2560",
           P.green,
         );
-      if (g.flow || g.slow) {
-        const side = g.player.y < 120 ? 1 : -1;
+      if (g.slow) {
+        const side = g.player.y < 180 ? -1 : 1;
         const y = g.player.y + side * 84;
-        if (g.flow)
-          this.effectLabel("FLYT · " + Math.ceil(g.flow) + " s", g.player.x, y);
-        if (g.slow)
-          this.effectLabel(
-            "ANDRUM · " + Math.ceil(g.slow) + " s",
-            g.player.x,
-            y + (g.flow ? side * 23 : 0),
-          );
+        this.effectLabel(
+          (g.coffee ? "KAFFEKICK" : "ANDRUM") +
+            " · " +
+            Math.ceil(g.slow) +
+            " s",
+          g.player.x,
+          Math.max(14, Math.min(481, y)),
+        );
       }
-      this.researcher(g.player.x, g.player.y, level, flightScale);
+      this.researcher(
+        g.player.x,
+        g.player.y,
+        g.reversed ? 1 - level : level,
+        flightScale * (g.effect === "giant" ? 1.85 : 1),
+        g.reaction?.pose,
+      );
+      thought(this);
     } else if (state === "READY") {
       const mobile = this.narrow.matches;
       const x = this.width * (mobile ? 0.53 : 0.76);

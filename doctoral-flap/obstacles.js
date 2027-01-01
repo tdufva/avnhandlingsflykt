@@ -193,7 +193,7 @@ export const OBSTACLES = [
   },
 ];
 export const BONUSES = [
-  { title: "Kaffe", effect: "points", sound: "coffee", print: "cup" },
+  { title: "Kaffekick", effect: "coffee", sound: "coffee", print: "cup" },
   {
     title: "Bra handledningsmöte",
     effect: "flow",

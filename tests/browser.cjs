@@ -59,6 +59,7 @@ const base = process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
         scene.campus,
         scene.courtyard,
         scene.sprite,
+        scene.reactions,
         scene.objects,
         scene.rewards,
       ].map((img) => img.decode()),
@@ -337,7 +338,8 @@ const base = process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
           0.42 + (game.player.y - target) * 0.013 + game.player.vy * 0.01,
         ),
       );
-      game.update(1 / 60, level);
+      game.update(1 / 60, game.reversed ? Math.max(0, 0.84 - level) : level);
+      if (game.won) break;
       if (!game.alive) {
         survived = false;
         break;
@@ -354,6 +356,8 @@ const base = process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
       revision,
       varied,
       survived,
+      won: game.won,
+      defended: game.defended,
       passed: game.passed,
       score: game.score,
       rect: circleRect(0, 0, 5, { x: 3, y: 0, w: 5, h: 5 }),
@@ -372,9 +376,15 @@ const base = process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
   ])
     assert(physics[key], JSON.stringify(physics));
   assert(physics.varied >= 20);
-  assert(physics.passed > 35);
+  assert(
+    physics.passed >= 25 &&
+      physics.won &&
+      physics.defended === 3 &&
+      physics.score === 100,
+    JSON.stringify(physics),
+  );
   console.log(
-    "PASS production physics, three-minute autopilot, score, bonuses, difficulty, revision joke:",
+    "PASS production physics, autopilot through defence, score, bonuses, difficulty, revision joke:",
     JSON.stringify(physics),
   );
   // Permission failure, without asking for access to the host's real microphones.

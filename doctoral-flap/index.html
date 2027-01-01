@@ -85,6 +85,34 @@
                 height="1145"
               />
             </div>
+            <div class="edition">
+              <div
+                class="modes"
+                role="radiogroup"
+                aria-label="Välj spelläge"
+                aria-describedby="mode-hint"
+              >
+                <label
+                  ><input
+                    type="radio"
+                    name="mode"
+                    value="classic"
+                    checked
+                  /><span>Klassiskt</span></label
+                >
+                <label
+                  ><input type="radio" name="mode" value="voice" /><span
+                    >Röstutmaning</span
+                  ></label
+                >
+                <label
+                  ><input type="radio" name="mode" value="party" /><span
+                    >Karonkaläge</span
+                  ></label
+                >
+              </div>
+              <p id="mode-hint" aria-live="polite"></p>
+            </div>
             <div class="actions">
               <button id="start-mic" class="primary">
                 <svg aria-hidden="true" viewBox="0 0 20 24">
@@ -171,10 +199,17 @@
               <i id="live-meter"></i>
             </div>
             <div class="meter-legend" aria-hidden="true">
-              <span>↓ Sjunk</span><span>→ Sväva</span><span>↑ Stig</span>
+              <span id="quiet">↓ Sjunk</span><span>→ Sväva</span
+              ><span id="loud">↑ Stig</span>
             </div>
           </div>
           <span id="level-percent" aria-hidden="true">0 %</span>
+        </div>
+        <div id="run-strip" hidden>
+          <strong id="book-part"></strong>
+          <span id="cue" aria-live="polite"></span>
+          <span id="rewards"></span>
+          <strong id="party-clock" hidden></strong>
         </div>
         <div class="stage" id="stage">
           <canvas
@@ -188,6 +223,23 @@
             role="status"
             aria-live="polite"
           ></div>
+          <div id="special" hidden>
+            <b id="special-title"></b><span id="special-tip"></span>
+          </div>
+          <div id="interlude" hidden role="status">
+            <div id="congrats" hidden>
+              <span class="eyebrow">100 %</span>
+              <h2>Grattis!<br /><em>Din avhandling är färdig!</em></h2>
+            </div>
+            <div id="mail" hidden>
+              <div class="eyebrow">Nytt mejl · Från handledaren</div>
+              <p>Hej Johanna!<br />Jag har bara några små kommentarer.</p>
+              <div class="attachment">
+                📎 Kommentarer_<wbr />slutversion_<wbr />FINAL_v17.docx
+              </div>
+              <strong>147 kommentarer</strong>
+            </div>
+          </div>
           <div id="overlay" class="overlay">
             <section id="permission-panel" class="panel compact" hidden>
               <div class="eyebrow">TEKNISK FÖRANKRING</div>
@@ -218,14 +270,16 @@
               </button>
             </section>
             <section id="ready-panel" class="panel ready-panel" hidden>
-              <div class="eyebrow">EN KORT PROVFLYGNING</div>
+              <div id="ready-mode" class="eyebrow">EN KORT PROVFLYGNING</div>
               <h2>Redo för <em>akademin?</em></h2>
               <p id="ready-instruction"></p>
-              <p class="small">
+              <p class="small" id="ready-hint">
                 Prova här. Du får sedan tio sekunders uppvärmning utan risk att
                 krascha.
               </p>
               <button id="begin" class="primary">Börja avhandlingen ↗</button
+              ><button id="ready-skip" class="secondary" hidden>
+                Hoppa över uppvärmningen</button
               ><button id="ready-settings" class="text-button">
                 Inställningar
               </button>
@@ -243,12 +297,42 @@
               </button>
             </section>
             <section id="over-panel" class="panel compact" hidden>
+              <div
+                class="portrait collapsed"
+                role="img"
+                aria-label="Johanna har somnat över avhandlingen."
+              ></div>
               <div class="eyebrow">STUDIEN AVBRUTEN</div>
               <h2 id="over-title"></h2>
               <p id="over-result"></p>
               <p id="over-record" class="small"></p>
               <button id="restart" class="primary">Försök igen ↗</button
-              ><button id="over-home" class="secondary">Till startsidan</button>
+              ><button id="over-skip" class="secondary">
+                Hoppa över uppvärmningen
+              </button>
+              <button id="over-home" class="text-button">
+                Till startsidan
+              </button>
+            </section>
+            <section id="win-panel" class="panel compact" hidden>
+              <div
+                class="portrait doctor"
+                role="img"
+                aria-label="Johanna ler i sin nya doktorshatt."
+              ></div>
+              <div class="eyebrow">Disputation · Godkänd</div>
+              <h2>Grattis, <em>doktor!</em></h2>
+              <p id="win-result" class="small"></p>
+              <p id="postdoc-question">
+                Vill du ansöka om postdoktoral finansiering?
+              </p>
+              <div id="postdoc" class="inline-actions">
+                <button id="yes" class="primary">JA</button>
+                <button id="of-course" class="secondary">SJÄLVKLART</button>
+              </div>
+              <p id="postdoc-result" role="status" hidden></p>
+              <button id="win-again" class="text-button">Spela igen ↗</button>
+              <button id="win-home" class="text-button">Till startsidan</button>
             </section>
             <section
               id="settings-panel"
@@ -370,7 +454,8 @@
           <div>
             <h3>Ta kaffet. Alltid.</h3>
             <p>
-              Samla bonusar för extra framsteg, andrum och tillfälligt flyt.
+              Kaffe bromsar tiden. En fotnot räddar dig. Tre perfekta passager i
+              rad ger flyt och dubbla poäng.
             </p>
           </div>
         </article>

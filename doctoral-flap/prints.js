@@ -39,7 +39,16 @@ export const rewards = [
   "thumb",
 ];
 
-function cutout(ctx, sheet, name, x, y, width, angle = 0, reward = false) {
+export function cutout(
+  ctx,
+  sheet,
+  name,
+  x,
+  y,
+  width,
+  angle = 0,
+  reward = false,
+) {
   const index = (reward ? rewards : objects).indexOf(name);
   if (!sheet.naturalWidth || index < 0) return;
   const cell = sheet.naturalWidth / 4;
@@ -380,7 +389,11 @@ export function printBonus(r, b) {
   r.circle(1, -2, 24, p.yellow);
   r.circle(5, 1, 21, r.dots);
   const wide = ["plane", "handshake", "mugs"].includes(b.def.print);
-  cutout(c, r.rewards, b.def.print, 0, 0, wide ? 65 : 52, -0.13, true);
+  if (b.def.effect === "save") {
+    r.paper(-18, -19, 34, 39, -0.1);
+    r.circle(-8, -8, 14, p.red);
+    r.caption("1", -8, -8, 20, "21px Anton", 22, p.cream);
+  } else cutout(c, r.rewards, b.def.print, 0, 0, wide ? 65 : 52, -0.13, true);
   // One shared sign, visible even for recognisably bureaucratic objects.
   r.rect(10, -34, 24, 24, p.cream);
   r.rect(12, -32, 20, 20, p.green);

@@ -1,5 +1,6 @@
 const KEY = "avhandlingsflykt.settings.v1";
 const defaults = {
+  attempted: false,
   deviceId: "",
   sensitivity: 1,
   musicEnabled: true,

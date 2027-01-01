@@ -1,0 +1,309 @@
+// Exercise production simulation modules directly, then the live DOM in Chromium.
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+async function flightTests() {
+  const { Game } = await import("../doctoral-flap/game.js");
+  const { SPECIALS, VOICE_GATES, DEFENCE, FOOTNOTE, CHAPTERS } = await import(
+    "../doctoral-flap/story.js"
+  );
+  const { BONUSES } = await import("../doctoral-flap/obstacles.js");
+  const original = Math.random;
+  let seed = 6922;
+  Math.random = () => (seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296;
+  const events = [];
+  const game = new Game((name, data) =>
+    events.push({ name, data, time: game.elapsed }),
+  );
+  for (const [i, c] of CHAPTERS.entries()) {
+    game.score = c.from;
+    assert.equal(game.chapter, i);
+    game.score = Math.max(0, c.from - 1);
+    assert.equal(game.chapter, Math.max(i - 1, 0));
+  }
+  game.reset("classic", true);
+  assert.equal(game.stage, "high");
+  assert.equal(game.elapsed, 0);
+  for (let n = 0; n < 3; n++) game.pass({ error: 12, gap: 200 });
+  assert.equal(game.flow, 7);
+  assert.equal(game.streak, 0);
+  game.pass({ error: 75, gap: 200 });
+  assert.equal(game.score, 11);
+  assert(events.some((e) => e.name === "near"));
+  game.reset();
+  game.collect(FOOTNOTE);
+  game.hit();
+  assert(game.alive && !game.footnote && game.grace > 0);
+  game.grace = 0;
+  game.hit();
+  assert(!game.alive);
+  game.reset();
+  const speed = game.speed;
+  game.collect(BONUSES[0]);
+  assert(game.coffee && game.speed < speed && game.reaction.pose === 0);
+  for (let n = 0; n < 430; n++) game.update(1 / 60, 0.42);
+  assert.equal(game.speed, speed);
+  game.reset();
+  for (const s of SPECIALS) {
+    game.reset("classic");
+    game.specialDeck = [s];
+    game.nextSpecial = 0;
+    game.gate(game.player.x + 350, VOICE_GATES[0], 185, 210, 100);
+    game.updateSpecial();
+    assert.equal(game.effect, null);
+    assert.equal(game.special.start, 2.4);
+    game.time = 2.41;
+    game.updateSpecial();
+    assert.equal(game.effect, s.id);
+    if (s.id === "reverse") {
+      game.movePlayer(0.03, 0);
+      assert(game.player.vy < 0);
+    }
+    if (s.id === "reviewer") assert.notEqual(game.next.base, 185);
+    if (s.id === "giant") assert(game.protected);
+    if (s.id === "knit") assert.equal(game.reaction.pose, 2);
+    game.time = 7.41;
+    game.updateSpecial();
+    assert.equal(game.effect, null);
+  }
+  console.log(
+    "PASS chapter boundaries, skip, perfect streak, near miss, footnote, coffee, six 5 s events with warning",
+  );
+  for (const mode of ["classic", "voice", "party"])
+    for (const fps of [25, 60, 120])
+      for (const width of [250, 1100, 1700]) {
+        events.length = 0;
+        game.reset(mode);
+        game.resize(width);
+        const chapters = new Set();
+        for (let i = 0; i < fps * 220 && game.alive && !game.won; i++) {
+          const target = game.next?.center ?? 250;
+          const level = Math.min(
+            1,
+            Math.max(
+              0,
+              0.42 + (game.player.y - target) * 0.013 + game.player.vy * 0.01,
+            ),
+          );
+          game.update(
+            1 / fps,
+            game.party
+              ? width === 250
+                ? 0
+                : width === 1100
+                  ? 0.42
+                  : 1
+              : game.reversed
+                ? Math.max(0, 0.84 - level)
+                : level,
+          );
+          chapters.add(game.chapter);
+        }
+        assert(
+          game.won && game.score === 100 && game.defended === 3,
+          [mode, fps, width, game.time, game.score, game.finale].join(" "),
+        );
+        assert.deepEqual([...chapters], [0, 1, 2, 3, 4, 5]);
+        const milestones = events.filter((e) =>
+          ["celebration", "revision", "rework", "defence", "won"].includes(
+            e.name,
+          ),
+        );
+        assert.deepEqual(
+          milestones.map((e) => e.name),
+          ["celebration", "revision", "rework", "defence", "won"],
+        );
+        assert(milestones[1].time - milestones[0].time >= 2 - 1e-6);
+        assert(milestones[2].time - milestones[1].time >= 5 - 1e-6);
+        const roles = events
+          .filter((e) => e.name === "obstacle")
+          .map((e) => e.data.title);
+        if (mode !== "classic")
+          assert.deepEqual(
+            roles.slice(0, 6),
+            VOICE_GATES.map((v) => v.title),
+          );
+        assert.deepEqual(
+          roles.slice(-3),
+          DEFENCE.map((v) => v.title),
+        );
+        if (game.party) assert(game.elapsed === 90 && game.misses > 0);
+        const firstSet = events.filter((e) => e.name === "special").slice(0, 6);
+        assert.equal(
+          new Set(firstSet.map((e) => e.data.id)).size,
+          firstSet.length,
+        );
+        game.update(1 / 30, 0);
+        assert.equal(events.at(-1).name, "won");
+      }
+  Math.random = original;
+  console.log(
+    "PASS 27 complete flights on three widths and frame rates, voice order, 100/93/100, three questions, party duration",
+  );
+}
+async function uiTests() {
+  const browser = await chromium.launch({
+    headless: true,
+    ...(process.env.CHROMIUM_PATH
+      ? { executablePath: process.env.CHROMIUM_PATH }
+      : {}),
+  });
+  try {
+    const errors = [];
+    for (const width of [1280, 375]) {
+      const page = await browser.newPage({
+        viewport: { width, height: width === 375 ? 794 : 900 },
+      });
+      page.on("pageerror", (e) => errors.push(e.message));
+      page.on("console", (m) => {
+        if (m.type() === "error") errors.push(m.text());
+      });
+      await page.addInitScript(() => {
+        // Drive the real game loop with a deterministic animation clock.
+        let now = 0,
+          queue = [];
+        window.requestAnimationFrame = (fn) => queue.push(fn);
+        performance.now = () => now;
+        window.advance = (ms) => {
+          for (let left = ms; left > 0; left -= 40) {
+            now += Math.min(left, 40);
+            const current = queue;
+            queue = [];
+            for (const fn of current) fn(now);
+          }
+        };
+        let seed = 441;
+        Math.random = () =>
+          (seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296;
+      });
+      const base =
+        process.env.GAME_URL || "http://127.0.0.1:8765/doctoral-flap/";
+      await page.goto(base);
+      await page.evaluate(() => document.fonts.ready);
+      const tick = (ms) => page.evaluate((ms) => window.advance(ms), ms);
+      const click = async (selector) => {
+        assert(await page.isVisible(selector), selector + " must be visible");
+        await page.evaluate((s) => document.querySelector(s).click(), selector);
+      };
+      const shot = async (label) => {
+        assert(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+          "Overflow " + label,
+        );
+        assert(
+          await page.evaluate(
+            () =>
+              document
+                .querySelector("#game")
+                .getContext("2d")
+                .getImageData(1, 1, 1, 1).data[3] > 0,
+          ),
+          "Empty canvas " + label,
+        );
+        await page.screenshot({
+          path: path.join(__dirname, "story-" + width + "-" + label + ".png"),
+        });
+      };
+      await tick(40);
+      await click('[value="voice"]');
+      await click("#start-keyboard");
+      await page.waitForSelector("#begin", { state: "visible", timeout: 3000 });
+      await tick(40);
+      await click("#begin");
+      await tick(11120);
+      assert.match(await page.textContent("#cue"), /ÖVERTYGA/);
+      await shot("voice");
+      await tick(2800);
+      assert(await page.isVisible("#over-panel"));
+      await shot("over");
+      await click("#over-skip");
+      await tick(80);
+      assert.match(await page.textContent("#chapter"), /Flyg högt/);
+      await click("#pause");
+      await click("#pause-home");
+      await click('[value="party"]');
+      if (width === 1280) {
+        await page.evaluate(() => {
+          navigator.mediaDevices.enumerateDevices = async () => [
+            { kind: "audioinput", deviceId: "room", label: "Karonkasalen" },
+          ];
+          navigator.mediaDevices.getUserMedia = async () => {
+            const ac = new AudioContext();
+            window.room = ac.createMediaStreamDestination().stream;
+            window.room.getAudioTracks()[0].getSettings = () => ({
+              deviceId: "room",
+            });
+            return window.room;
+          };
+        });
+        await click("#start-mic");
+        await page.waitForSelector("#calibration-next", { timeout: 3000 });
+        for (const hint of [
+          "Hela salen",
+          "Prata tillsammans",
+          "GRATTIS JOHANNA",
+        ]) {
+          assert(
+            (await page.textContent("#calibration-instruction")).includes(hint),
+          );
+          await click("#calibration-next");
+          await tick(2600);
+        }
+        assert.match(await page.textContent("#mode-label"), /RÖST/);
+      } else await click("#start-keyboard");
+      await tick(40);
+      assert(await page.isHidden("#ready-skip"));
+      await click("#begin");
+      await tick(39000);
+      assert(await page.isVisible("#special"));
+      await shot("warning");
+      await click("#pause");
+      await tick(1500);
+      await click("#resume");
+      await tick(3240);
+      assert.match(await page.textContent("#party-clock"), /48 s/);
+      await shot("event");
+      await tick(23520);
+      assert(await page.isVisible("#congrats"));
+      await shot("confetti");
+      await tick(3000);
+      assert(await page.isVisible("#mail"));
+      assert.match(await page.textContent("#score"), /93 %/);
+      await shot("mail");
+      await tick(12000);
+      assert.match(await page.textContent("#cue"), /Opponent/);
+      await shot("defence");
+      await tick(9200);
+      assert(await page.isHidden("#win-panel"));
+      await tick(120);
+      assert(await page.isVisible("#win-panel"));
+      assert.match(await page.textContent("#win-result"), /90 sekunder/);
+      await shot("win");
+      if (width === 1280)
+        assert.equal(await page.evaluate(() => window.room.active), false);
+      await click(width === 375 ? "#yes" : "#of-course");
+      assert(await page.isVisible("#postdoc-result"));
+      await click("#win-home");
+      assert(await page.isVisible("#start-panel"));
+      assert.match(await page.textContent("#record"), /0 %/);
+      await page.close();
+      console.log(
+        "PASS UI",
+        width,
+        "voice, restart without practice, passive party, pause, warning, finale and postdoc",
+      );
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+}
+flightTests()
+  .then(uiTests)
+  .catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  });

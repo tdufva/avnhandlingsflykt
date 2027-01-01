@@ -2,7 +2,7 @@
 
 ## Kör testerna
 
-Testerna kräver Node.js och Playwright med Chromium. Dessa är utvecklingsverktyg; spelet har inga paketberoenden.
+Testerna kräver Node.js 22.12 eller senare och Playwright med Chromium. Dessa är utvecklingsverktyg; spelet har inga paketberoenden.
 
 ```sh
 npm install --no-save --package-lock=false playwright
@@ -10,6 +10,7 @@ npx playwright install chromium
 python3 -m http.server 8765
 # I en annan terminal:
 node tests/browser.cjs
+node tests/story.cjs
 ```
 
 `GAME_URL` kan ange en annan serveradress (inklusive undermapp). `CHROMIUM_PATH` kan ange en redan installerad Chromium-binär. Skärmbilder skrivs till testmappen.
@@ -34,7 +35,7 @@ Kontroller i Chromium på macOS
 - Inställningar för styrning, känslighet och ljud överlever omladdning.
 - Produktionens fysik ger stabil svävning vid normalnivå, fall i tystnad och lyft vid hög nivå.
 - Produktionens cirkel/rektangel-kollisioner, bonusinsamling, osårbarhet och 100 → 93 %-skämt.
-- En tre minuter lång simulering med återkopplad styrning överlever svårare och rörliga luckor. Detta kontrollerar att banan är möjlig att passera, inte att mänsklig röststyrning är likvärdig med en automatisk styrenhet.
+- En simulering med återkopplad styrning tar sig igenom klassiskt läge och disputationen. Detta kontrollerar att banan är möjlig att passera, inte att mänsklig röststyrning är likvärdig med en automatisk styrenhet.
 - 24 hinderdefinitioner nås under progressionstestet.
 - Alla 24 hinder och 8 bonusar har unika motiv i bildfilerna. Hinderbildernas storlek kontrolleras i båda ändlägena för rörliga luckor.
 - Desktop 1440 × 1100 och mobil 390 × 844 utan horisontellt överflöde.
@@ -44,6 +45,13 @@ Kontroller i Chromium på macOS
 - Lokala relativa tillgångar fungerar under `/doctoral-flap/`.
 - Inga observerade JavaScript-fel under browserkontrollerna.
 - Försenade behörighetssvar stoppas rent efter avbruten mikrofonstart eller stängda inställningar.
+
+Med `story.cjs` testas dessutom följande moment.
+
+- 27 fullständiga flygningar i tre lägen, på tre spelbredder och vid 25, 60 och 120 bilder per sekund. Karonkan ska nå målet vid 90 sekunder även om ingen säger något.
+- Alla kapitelgränser, bonus för tre perfekta passager, precis klarad lucka, fotnot, kaffekick och sex förvarnade händelser.
+- Samtliga sex röstuppmaningar i rätt ordning, två olika slut vid 100 %, e-postpausen och de tre sista frågorna.
+- I Chromium kontrolleras även omstart utan uppvärmning, paus, båda svaren på postdoktorfrågan, mobil och stor skärm, kalibrering med simulerad rumsmikrofon och avslutad mikrofonström efter seger.
 
 Skärmbilder av start, spel och inställningar har granskats visuellt. Ett överlapp mellan hinderetikett och kommentar korrigerades efter granskningen.
 

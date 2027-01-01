@@ -1,4 +1,36 @@
 // Original procedural miniatures. No samples, recordings, external assets or speech.
+const parts = [
+  {
+    tempo: 0.34,
+    root: 38,
+    notes: [62, 69, 65, 72, 62, 70, 65, 69, 60, 67, 64, 71, 60, 69, 64, 67],
+  },
+  {
+    tempo: 0.32,
+    root: 41,
+    notes: [65, 72, 69, 64, 67, 72, 0, 69, 65, 72, 69, 64, 67, 0, 65, 0],
+  },
+  {
+    tempo: 0.49,
+    root: 35,
+    notes: [59, 0, 66, 60, 0, 65, 63, 0, 59, 62, 0, 66, 60, 0, 63, 0],
+  },
+  {
+    tempo: 0.39,
+    root: 43,
+    notes: [67, 71, 0, 74, 0, 69, 67, 0, 62, 0, 69, 71, 0, 74, 0, 0],
+  },
+  {
+    tempo: 0.25,
+    root: 40,
+    notes: [64, 71, 76, 71, 64, 72, 76, 72, 66, 73, 78, 73, 66, 74, 78, 74],
+  },
+  {
+    tempo: 0.41,
+    root: 36,
+    notes: [60, 64, 67, 72, 0, 67, 74, 0, 72, 0, 67, 64, 60, 0, 0, 0],
+  },
+];
 export class AudioEngine {
   constructor(settings) {
     this.settings = settings;
@@ -33,7 +65,9 @@ export class AudioEngine {
     for (const [bus, target] of [
       [
         this.music,
-        !this.silent && s.musicEnabled ? s.musicVolume * 0.24 * attenuation : 0,
+        !this.silent && this.mode !== "mail" && s.musicEnabled
+          ? s.musicVolume * 0.24 * attenuation
+          : 0,
       ],
       [
         this.effects,
@@ -49,14 +83,21 @@ export class AudioEngine {
       } else bus.gain.setTargetAtTime(target, t, 0.04);
     }
   }
-  scene(mode, { microphone = false, difficulty = 0 } = {}) {
-    if (this.mode !== mode) {
+  scene(mode, { microphone = false, difficulty = 0, chapter = 0 } = {}) {
+    this.difficulty = difficulty;
+    if (
+      this.mode === mode &&
+      this.chapter === chapter &&
+      this.microphone === microphone
+    )
+      return;
+    if (this.mode !== mode || this.chapter !== chapter) {
       this.step = 0;
       this.next = this.context?.currentTime || 0;
     }
     this.mode = mode;
     this.microphone = microphone;
-    this.difficulty = difficulty;
+    this.chapter = chapter;
     this.silent = ["calibration", "permission", "hidden"].includes(mode);
     this.apply();
   }
@@ -114,15 +155,21 @@ export class AudioEngine {
     };
   }
   schedule() {
-    if (!this.context || this.context.state !== "running") return;
+    if (
+      !this.context ||
+      this.context.state !== "running" ||
+      this.mode === "mail"
+    )
+      return;
     const now = this.context.currentTime;
     if (this.next < now) this.next = now;
-    const playing = this.mode === "play",
+    const playing = this.mode === "play" || this.mode === "ceremony",
+      part = parts[this.mode === "ceremony" ? 5 : (this.chapter ?? 0)],
       flow = this.mode === "flow";
     const notes = flow
       ? [60, 67, 71, 74, 71, 67, 64, 67]
       : playing
-        ? [62, 69, 65, 72, 62, 70, 65, 69, 60, 67, 64, 71, 60, 69, 64, 67]
+        ? part.notes
         : [62, 69, 74, 65, 69, 0, 64, 0, 60, 67, 72, 64, 67, 0, 65, 0];
     while (this.next < now + 0.15) {
       const n = notes[this.step % notes.length];
@@ -133,12 +180,12 @@ export class AudioEngine {
             this.next,
             flow ? 1.1 : 0.65,
             this.music,
-            "sine",
+            playing && [1, 4, 5].includes(this.chapter) ? "triangle" : "sine",
             0.45,
           );
         if (this.step % 4 === 0)
           this.tone(
-            440 * 2 ** (((playing ? 38 : 43) - 69) / 12),
+            440 * 2 ** (((playing ? part.root : 43) - 69) / 12),
             this.next,
             1.2,
             this.music,
@@ -149,7 +196,7 @@ export class AudioEngine {
           this.tone(1700, this.next, 0.025, this.music, "triangle", 0.05);
       }
       this.step++;
-      this.next += playing ? 0.34 - this.difficulty * 0.1 : 0.48;
+      this.next += playing ? part.tempo - this.difficulty * 0.055 : 0.48;
     }
   }
   effect(kind) {

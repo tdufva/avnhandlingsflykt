@@ -1,3 +1,5 @@
+import { chooseMode, selectedMode, renderRun } from "./scoreboard.js";
+import { MODES } from "./story.js";
 import { Settings } from "./settings.js";
 import { Microphone } from "./microphone.js";
 import { AudioEngine } from "./audio.js";
@@ -28,6 +30,7 @@ const panels = {
   READY: "ready",
   PAUSED: "pause",
   GAME_OVER: "over",
+  WON: "win",
 };
 const game = new Game(event),
   renderer = new Renderer($("game"), game);
@@ -42,82 +45,87 @@ function announce(text, seconds = 4) {
 function updateScore() {
   $("score").textContent =
     (shortScore.matches ? "" : "Avhandlingsframsteg: ") + game.score + " %";
-  $("record").textContent = `Personbästa ${settings.best(game.score)} %`;
+  $("record").textContent =
+    `Personbästa ${settings.best(game.party ? 0 : game.score)} %`;
 }
 function updateChapter() {
-  const voice = settings.value.controlMode === "microphone";
-  const stage = state === "PLAYING" ? game.stage : "";
-  const target = voice && (stage === "high" || stage === "low") ? stage : "";
-  const bar = $("voice-status");
-  if (bar.dataset.target !== target) bar.dataset.target = target;
-  let text = "INSTITUTIONEN FÖR NÄSTAN FÄRDIGA STUDIER";
-  if (state === "PLAYING") {
-    const round = `${Math.floor(game.passed / 2) + 1}/${CONFIG.guidedPairs}`;
-    switch (stage) {
-      case "warmup":
-        text = `Uppvärmning · ${Math.ceil(CONFIG.warmupSeconds - game.time)} s kvar`;
-        break;
-      case "high":
-        text = `↑ Flyg högt · ${voice ? "Prata högt" : "Håll inne"} · ${round}`;
-        break;
-      case "low":
-        text = `↓ Flyg lågt · ${voice ? "Var tyst" : "Släpp"} · ${round}`;
-        break;
-      case "mixed":
-        text =
-          game.time - game.mixedStart < 3
-            ? "↑ Till mitten · Fri flygning"
-            : "Fri flygning · Sikta på luckorna";
-    }
-  } else if (state === "PAUSED") text = "Paus";
-  else if (state === "GAME_OVER") text = "Studien avbruten";
-  if ($("chapter").textContent !== text) $("chapter").textContent = text;
+  renderRun(game, state, settings.value.controlMode === "microphone");
 }
 function event(type, data) {
-  if (["pass", "bonus", "revision"].includes(type)) updateScore();
+  const tips = {
+    near: game.party ? "Nära ögat!" : "Nära ögat! +1 %",
+    perfect: "Perfekt! " + data + " av 3",
+    flow: "Akademiskt flyt! Osårbar och dubbla poäng i 7 s",
+    save: "Räddad av en fotnot!",
+    defence: "Disputation · Tre sista frågor!",
+    rework: "Tillbaka till 93 %. En gång till!",
+  };
+  if (tips[type]) announce(tips[type], type === "perfect" ? 1.1 : 2.1);
+  if (["warning", "revision"].includes(type)) audio.effect("email");
+  if (type === "setback") audio.effect("paper");
+  if (type === "special") audio.effect(data.id === "knit" ? "knit" : "sync");
+  if (["flow", "save", "near", "defence"].includes(type))
+    audio.effect("article");
+  if (type === "celebration" || type === "won") {
+    noticeUntil = 0;
+    audio.effect("ceremony");
+  }
+  if (type === "won") {
+    $("win-result").textContent = game.party
+      ? `Hela salen klarade disputationen på 90 sekunder! ${game.total} poäng · ${game.misses} små missöden · ${game.perfects} perfekta passager.`
+      : `${game.passed} passager, varav ${game.perfects} perfekta. ${Math.round(game.elapsed)} sekunder i akademin.`;
+    $("postdoc").hidden = $("postdoc-question").hidden = false;
+    $("postdoc-result").hidden = true;
+    mic.stop();
+    transition("WON");
+  }
   if (type === "pass") audio.effect("pass");
   if (type === "obstacle") audio.effect(data.sound);
   if (type === "bonus") {
-    announce(
-      `${data.title}${data.effect === "flow" ? " · 7 sekunder osårbart flyt" : data.effect === "slow" ? " · 7 sekunder andrum" : " · +3 %"}`,
-    );
+    const details = {
+      flow: "7 s osårbart flyt",
+      slow: "7 s andrum",
+      coffee: "7 s i lugnare tempo",
+      save: "Räddar dig vid nästa krock",
+      points: game.party ? "+3 poäng" : "+3 %",
+    };
+    announce(data.title + " · " + details[data.effect], 2.25);
     audio.effect(data.sound);
   }
-  if (type === "milestone") {
-    announce(`${data.value} % — ${data.title}`);
-    audio.effect([55, 99].includes(data.value) ? "ceremony" : "pass");
-  }
-  if (type === "revision") {
-    announce("Handledaren har några små kommentarer. Tillbaka till 93 %.", 5);
-    audio.effect("revision");
+  if (type === "milestone" && data.value !== 99) {
+    announce(`${data.value} % — ${data.title}`, 1.7);
+    audio.effect(data.value === 55 ? "ceremony" : "pass");
   }
   if (type === "over") {
     $("over-title").textContent =
       ENDINGS[data] || "Det här kräver nog en ny forskningsdesign.";
     $("over-result").textContent =
-      `Avhandlingsframsteg: ${game.score} % · ${game.passed} hinder passerade · ${Math.floor(game.time)} sekunder i akademin.`;
+      `Avhandlingsframsteg: ${game.score} % · ${game.passed} hinder passerade · ${Math.floor(game.elapsed)} sekunder i akademin.`;
     $("over-record").textContent =
-      `Personbästa: ${settings.best(game.score)} %. Det räknas också som ett resultat.`;
+      `Personbästa: ${settings.best(game.party ? 0 : game.score)} %. Det räknas också som ett resultat.`;
+    noticeUntil = 0;
     audio.effect("collision");
     transition("GAME_OVER");
     updateScore();
   }
 }
+function soundtrack() {
+  if (document.hidden) return "hidden";
+  if (state === "CALIBRATION") return "calibration";
+  if (state === "MICROPHONE_PERMISSION") return "permission";
+  if (state === "WON") return "ceremony";
+  if (state !== "PLAYING") return "menu";
+  if (game.finale === "mail") return "mail";
+  if (game.finale === "celebration")
+    return game.time - game.phaseAt > 1.55 ? "mail" : "ceremony";
+  return game.flow ? "flow" : "play";
+}
 function audioScene() {
-  audio.scene(
-    document.hidden
-      ? "hidden"
-      : state === "CALIBRATION"
-        ? "calibration"
-        : state === "MICROPHONE_PERMISSION"
-          ? "permission"
-          : state === "PLAYING"
-            ? game.flow
-              ? "flow"
-              : "play"
-            : "menu",
-    { microphone: mic.active, difficulty: game.difficulty },
-  );
+  audio.scene(soundtrack(), {
+    microphone: mic.active,
+    difficulty: game.difficulty,
+    chapter: game.chapter,
+  });
 }
 function transition(next) {
   state = next;
@@ -125,7 +133,7 @@ function transition(next) {
   document.body.dataset.screen = next;
   document.body.classList.toggle(
     "playing",
-    ["PLAYING", "PAUSED", "GAME_OVER"].includes(next) ||
+    ["PLAYING", "PAUSED", "GAME_OVER", "WON"].includes(next) ||
       (next === "SETTINGS" && returnState === "PAUSED"),
   );
   for (const [s, id] of Object.entries(panels))
@@ -138,9 +146,11 @@ function transition(next) {
   $("score").hidden = !$("record").hidden;
   updateChapter();
   updateMeterVisibility();
+  if (next === "WON" || next === "GAME_OVER")
+    $("announcement").classList.remove("visible");
   audioScene();
   requestAnimationFrame(() => {
-    renderer.resize();
+    resizeStage();
     const panel = panels[next] && $(`${panels[next]}-panel`);
     if (["PLAYING", "READY", "CALIBRATION"].includes(next))
       $("game-shell").scrollIntoView({ block: "nearest" });
@@ -241,7 +251,14 @@ function setMicBusy(busy) {
   }
 }
 function ready() {
-  game.reset();
+  game.reset(selectedMode());
+  $("ready-mode").textContent = MODES[game.mode][0] + " · Provflygning";
+  $("ready-hint").textContent = game.party
+    ? "Hela salen styr Johanna i 90 sekunder. En krock ger en kort paus i luften."
+    : game.mode === "voice"
+      ? "Följ uppmaningarna efter tio sekunders övning. Bara ljudnivån räknas."
+      : "Prova här. Du får sedan tio sekunders uppvärmning utan risk att krascha.";
+  $("ready-skip").hidden = !settings.value.attempted || game.party;
   updateScore();
   $("ready-instruction").textContent =
     settings.value.controlMode === "microphone"
@@ -263,7 +280,14 @@ function startCalibration() {
 }
 function renderCalibration() {
   $("calibration-step").textContent = `STEG ${calStep + 1} AV 3`;
-  $("calibration-instruction").textContent = instructions[calStep];
+  $("calibration-instruction").textContent =
+    selectedMode() === "party"
+      ? [
+          "Hela salen är tyst i ett par sekunder.",
+          "Prata tillsammans i vanlig samtalston.",
+          "Alla på en gång! Säg ”GRATTIS JOHANNA!”",
+        ][calStep]
+      : instructions[calStep];
   $("calibration-progress").value = 0;
   $("calibration-next").textContent = "Börja mäta";
   $("calibration-next").disabled = false;
@@ -397,7 +421,7 @@ async function closeSettings() {
   if (
     settings.value.controlMode === "microphone" &&
     !mic.active &&
-    returnState !== "START"
+    !["START", "WON", "GAME_OVER"].includes(returnState)
   ) {
     await connectMicrophone();
     return;
@@ -421,7 +445,8 @@ async function home() {
   ++requestId;
   setMicBusy(false);
   mic.stop();
-  game.reset();
+  game.reset(selectedMode());
+  noticeUntil = 0;
   updateScore();
   transition("START");
 }
@@ -510,21 +535,37 @@ $("control-mode").addEventListener("change", (e) => {
   syncSettings();
   audioScene();
 });
-function begin() {
-  game.reset();
+for (const radio of document.querySelectorAll('input[name="mode"]'))
+  radio.addEventListener("change", chooseMode);
+chooseMode();
+function begin(skip = false) {
+  if (settings.value.controlMode === "microphone" && !mic.active)
+    return connectMicrophone();
+  game.reset(selectedMode(), skip);
+  if (!settings.value.attempted) settings.set("attempted", true);
   updateScore();
+  noticeUntil = 0;
   audio.effect("restart");
   transition("PLAYING");
 }
-$("begin").addEventListener("click", begin);
-$("restart").addEventListener("click", () =>
-  settings.value.controlMode === "microphone" && !mic.active
-    ? connectMicrophone()
-    : begin(),
-);
+for (const id of ["begin", "restart", "win-again"])
+  $(id).addEventListener("click", () => begin());
+for (const id of ["over-skip", "ready-skip"])
+  $(id).addEventListener("click", () => begin(true));
+for (const id of ["yes", "of-course"])
+  $(id).addEventListener("click", () => {
+    $("postdoc").hidden = $("postdoc-question").hidden = true;
+    $("postdoc-result").hidden = false;
+    $("postdoc-result").textContent =
+      id === "yes"
+        ? "Utmärkt! Bifoga en femårsplan för ditt sexmånadersprojekt."
+        : "Strålande! Du har redan fått avslag på två språk.";
+    audio.effect("email");
+    $("win-again").focus();
+  });
 $("pause").addEventListener("click", () => transition("PAUSED"));
 $("resume").addEventListener("click", () => transition("PLAYING"));
-for (const id of ["over-home", "pause-home"])
+for (const id of ["over-home", "pause-home", "win-home"])
   $(id).addEventListener("click", home);
 function isForm(target) {
   return (
@@ -580,9 +621,14 @@ window.addEventListener("pagehide", () => {
   mic.stop();
   audio.scene("hidden");
 });
-new ResizeObserver(() => renderer.resize()).observe($("stage"));
+function resizeStage() {
+  if (renderer.resize())
+    renderer.draw(state, mic.active ? mic.level : held ? 0.85 : 0, 0);
+}
+new ResizeObserver(resizeStage).observe($("stage"));
 function frame(now) {
-  const dt = Math.min((now - last) / 1000 || 0.016, 0.04);
+  const delta = last ? (now - last) / 1000 : 0.016;
+  const dt = Math.min(delta, 0.04);
   last = now;
   const level = mic.sample(dt, settings.value.sensitivity),
     control =
@@ -605,7 +651,15 @@ function frame(now) {
   $("calibration-meter").style.width = `${clamp(mic.raw * 500, 0, 100)}%`;
   if (state === "CALIBRATION") sampleCalibration(dt);
   if (state === "PLAYING") {
-    game.update(dt, control);
+    const oldScore = game.score;
+    // Keep party time at real speed on slower projectors without skipping collisions.
+    let remaining = game.party ? Math.min(delta, 1) : dt;
+    while (remaining > 0 && state === "PLAYING") {
+      const step = Math.min(remaining, 0.04);
+      game.update(step, control);
+      remaining -= step;
+    }
+    if (game.score !== oldScore) updateScore();
     updateChapter();
     audioScene();
   }
